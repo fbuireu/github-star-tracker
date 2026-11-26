@@ -1,5 +1,6 @@
 import { makeConfig, makeRepoInfo } from "@shared/tests";
 import { describe, expect, it } from "vitest";
+import { toRepositoryFullName } from "./brands";
 import type { TrackedSet, TrackedSetFilters } from "./tracked-set";
 import { resolveTrackedSet } from "./tracked-set";
 import type { RepoInfo } from "./types";
@@ -160,8 +161,8 @@ describe("resolveTrackedSet", () => {
 
 	it("filters by org with only-orgs", () => {
 		const repos = [
-			makeRepoInfo({ name: "a", stars: 10, overrides: { owner: "org-a", fullName: "org-a/a" } }),
-			makeRepoInfo({ name: "b", stars: 10, overrides: { owner: "org-b", fullName: "org-b/b" } }),
+			makeRepoInfo({ name: "a", stars: 10, overrides: { owner: "org-a", fullName: toRepositoryFullName("org-a/a") } }),
+			makeRepoInfo({ name: "b", stars: 10, overrides: { owner: "org-b", fullName: toRepositoryFullName("org-b/b") } }),
 		];
 		const config = { ...defaultConfig, onlyOrgs: ["org-a"] };
 		const result = tracked({ repos, filters: config });
@@ -172,9 +173,17 @@ describe("resolveTrackedSet", () => {
 
 	it("supports regex pattern in only-orgs", () => {
 		const repos = [
-			makeRepoInfo({ name: "web", stars: 10, overrides: { owner: "acme-web", fullName: "acme-web/web" } }),
-			makeRepoInfo({ name: "api", stars: 10, overrides: { owner: "acme-api", fullName: "acme-api/api" } }),
-			makeRepoInfo({ name: "x", stars: 10, overrides: { owner: "other", fullName: "other/x" } }),
+			makeRepoInfo({
+				name: "web",
+				stars: 10,
+				overrides: { owner: "acme-web", fullName: toRepositoryFullName("acme-web/web") },
+			}),
+			makeRepoInfo({
+				name: "api",
+				stars: 10,
+				overrides: { owner: "acme-api", fullName: toRepositoryFullName("acme-api/api") },
+			}),
+			makeRepoInfo({ name: "x", stars: 10, overrides: { owner: "other", fullName: toRepositoryFullName("other/x") } }),
 		];
 		const config = { ...defaultConfig, onlyOrgs: ["/^acme-/"] };
 
@@ -183,8 +192,8 @@ describe("resolveTrackedSet", () => {
 
 	it("excludes repos by org with exclude-orgs", () => {
 		const repos = [
-			makeRepoInfo({ name: "a", stars: 10, overrides: { owner: "keep", fullName: "keep/a" } }),
-			makeRepoInfo({ name: "b", stars: 10, overrides: { owner: "drop", fullName: "drop/b" } }),
+			makeRepoInfo({ name: "a", stars: 10, overrides: { owner: "keep", fullName: toRepositoryFullName("keep/a") } }),
+			makeRepoInfo({ name: "b", stars: 10, overrides: { owner: "drop", fullName: toRepositoryFullName("drop/b") } }),
 		];
 		const config = { ...defaultConfig, excludeOrgs: ["drop"] };
 		const result = tracked({ repos, filters: config });
@@ -195,9 +204,17 @@ describe("resolveTrackedSet", () => {
 
 	it("supports mixed exact names and regex in exclude-orgs", () => {
 		const repos = [
-			makeRepoInfo({ name: "a", stars: 10, overrides: { owner: "keep", fullName: "keep/a" } }),
-			makeRepoInfo({ name: "b", stars: 10, overrides: { owner: "drop-this", fullName: "drop-this/b" } }),
-			makeRepoInfo({ name: "c", stars: 10, overrides: { owner: "experiment-1", fullName: "experiment-1/c" } }),
+			makeRepoInfo({ name: "a", stars: 10, overrides: { owner: "keep", fullName: toRepositoryFullName("keep/a") } }),
+			makeRepoInfo({
+				name: "b",
+				stars: 10,
+				overrides: { owner: "drop-this", fullName: toRepositoryFullName("drop-this/b") },
+			}),
+			makeRepoInfo({
+				name: "c",
+				stars: 10,
+				overrides: { owner: "experiment-1", fullName: toRepositoryFullName("experiment-1/c") },
+			}),
 		];
 		const config = { ...defaultConfig, excludeOrgs: ["drop-this", "/^experiment-/"] };
 		const result = tracked({ repos, filters: config });
@@ -207,7 +224,9 @@ describe("resolveTrackedSet", () => {
 	});
 
 	it("matches orgs case-sensitively", () => {
-		const repos = [makeRepoInfo({ name: "a", stars: 10, overrides: { owner: "Org-A", fullName: "Org-A/a" } })];
+		const repos = [
+			makeRepoInfo({ name: "a", stars: 10, overrides: { owner: "Org-A", fullName: toRepositoryFullName("Org-A/a") } }),
+		];
 		const config = { ...defaultConfig, onlyOrgs: ["org-a"] };
 
 		expect(tracked({ repos, filters: config })).toHaveLength(0);
@@ -220,13 +239,21 @@ describe("resolveTrackedSet", () => {
 				stars: 10,
 				overrides: {
 					owner: "org-a",
-					fullName: "org-a/wanted",
+					fullName: toRepositoryFullName("org-a/wanted"),
 					archived: true,
 					fork: true,
 				},
 			}),
-			makeRepoInfo({ name: "wanted", stars: 10, overrides: { owner: "org-b", fullName: "org-b/wanted" } }),
-			makeRepoInfo({ name: "unwanted", stars: 10, overrides: { owner: "org-a", fullName: "org-a/unwanted" } }),
+			makeRepoInfo({
+				name: "wanted",
+				stars: 10,
+				overrides: { owner: "org-b", fullName: toRepositoryFullName("org-b/wanted") },
+			}),
+			makeRepoInfo({
+				name: "unwanted",
+				stars: 10,
+				overrides: { owner: "org-a", fullName: toRepositoryFullName("org-a/unwanted") },
+			}),
 		];
 		const config = { ...defaultConfig, onlyOrgs: ["org-a"], onlyRepos: ["wanted"] };
 		const result = trackedSet({ repos, filters: config });

@@ -1,8 +1,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as core from "@actions/core";
-import type { StargazerMap } from "@domain/stargazers";
+import { toDataBranchName, toRepositoryFullName } from "@domain/brands";
 import type { History } from "@domain/types";
+import { makeStargazerMap } from "@shared/tests";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { execute } from "../git/commands";
 import {
@@ -48,7 +49,7 @@ describe("readHistory", () => {
 				{
 					timestamp: "2024-01-01T00:00:00Z",
 					totalStars: 100,
-					repos: [{ name: "test", owner: "user", fullName: "user/test", stars: 100 }],
+					repos: [{ name: "test", owner: "user", fullName: toRepositoryFullName("user/test"), stars: 100 }],
 				},
 			],
 		};
@@ -175,6 +176,12 @@ describe("readHistory", () => {
 			location: "snapshots[0].repos[0].fullName (expected string, found nothing)",
 		},
 		{
+			label: "a repo full name that is not an owner and a name",
+			contents:
+				'{"snapshots":[{"timestamp":"2026-01-01T00:00:00Z","totalStars":7,"repos":[{"fullName":"test","name":"test","owner":"user","stars":7}]}]}',
+			location: 'snapshots[0].repos[0].fullName (found "test")',
+		},
+		{
 			label: "a notification baseline that is a string",
 			contents: '{"snapshots":[],"starsAtLastNotification":"520"}',
 			location: 'starsAtLastNotification (expected number, found "520")',
@@ -219,7 +226,7 @@ describe("writeHistory", () => {
 				{
 					timestamp: "2024-01-01T00:00:00Z",
 					totalStars: 100,
-					repos: [{ name: "test", owner: "user", fullName: "user/test", stars: 100 }],
+					repos: [{ name: "test", owner: "user", fullName: toRepositoryFullName("user/test"), stars: 100 }],
 				},
 			],
 		};
@@ -341,7 +348,7 @@ describe("readStargazers", () => {
 	});
 
 	it("reads and parses stargazers file when it exists", () => {
-		const stargazerMap: StargazerMap = { "user/repo-a": ["alice", "bob"] };
+		const stargazerMap = makeStargazerMap({ "user/repo-a": ["alice", "bob"] });
 
 		vi.mocked(fs.existsSync).mockReturnValue(true);
 		vi.mocked(fs.readFileSync).mockReturnValue(JSON.stringify(stargazerMap));
@@ -357,6 +364,13 @@ describe("readStargazers", () => {
 		vi.mocked(fs.readFileSync).mockReturnValue(
 			JSON.stringify({ "user/sound": ["alice"], "user/number": 5, "user/text": "alice", "user/mixed": ["bob", 7] }),
 		);
+
+		expect(readStargazers("/data")).toEqual({ "user/sound": ["alice"] });
+	});
+
+	it("drops entries keyed by something that is not an owner and a name", () => {
+		vi.mocked(fs.existsSync).mockReturnValue(true);
+		vi.mocked(fs.readFileSync).mockReturnValue(JSON.stringify({ "user/sound": ["alice"], stray: ["bob"] }));
 
 		expect(readStargazers("/data")).toEqual({ "user/sound": ["alice"] });
 	});
@@ -393,7 +407,7 @@ describe("writeStargazers", () => {
 	});
 
 	it("writes stargazer map to file", () => {
-		const stargazerMap: StargazerMap = { "user/repo-a": ["alice", "bob"] };
+		const stargazerMap = makeStargazerMap({ "user/repo-a": ["alice", "bob"] });
 
 		writeStargazers({ dataDir: "/data", stargazerMap });
 
@@ -408,7 +422,7 @@ describe("commitAndPush", () => {
 	const CREDENTIAL = Buffer.from("x-access-token:fake-token").toString("base64");
 	const push = {
 		dataDir: "/data",
-		dataBranch: "star-tracker-data",
+		dataBranch: toDataBranchName("star-tracker-data"),
 		message: "Update data",
 		token: "fake-token",
 	};

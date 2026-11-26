@@ -1,4 +1,5 @@
 import { ChartCurve, ChartRange, type Config } from "@config/types";
+import { toRepositoryFullName } from "@domain/brands";
 import { EMPTY_SUMMARY } from "@domain/comparison";
 import type { ForecastData } from "@domain/forecast";
 import { ForecastMethod, ForecastSource } from "@domain/forecast";
@@ -173,12 +174,12 @@ describe("renderRun", () => {
 			},
 			repos: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					source: ForecastSource.OWN,
 					forecasts: [{ method: ForecastMethod.LINEAR_REGRESSION, points: [{ weekOffset: 1, predicted: 40 }] }],
 				},
 				{
-					repoFullName: "user/repo-b",
+					repoFullName: toRepositoryFullName("user/repo-b"),
 					source: ForecastSource.AGGREGATE,
 					forecasts: [{ method: ForecastMethod.LINEAR_REGRESSION, points: [{ weekOffset: 1, predicted: 30 }] }],
 				},
@@ -229,7 +230,7 @@ describe("the two Report dialects stay in step", () => {
 		totalNew: 1,
 		entries: [
 			{
-				repoFullName: "user/repo-a",
+				repoFullName: toRepositoryFullName("user/repo-a"),
 				newStargazers: [{ login: "ada", avatarUrl: "", profileUrl: "", starredAt: "2026-01-02T00:00:00Z" }],
 			},
 		],
@@ -248,7 +249,13 @@ describe("the two Report dialects stay in step", () => {
 	};
 	const withRepoForecast: ForecastData = {
 		...forecastData,
-		repos: [{ repoFullName: "user/repo-a", source: ForecastSource.OWN, forecasts: forecastData.aggregate.forecasts }],
+		repos: [
+			{
+				repoFullName: toRepositoryFullName("user/repo-a"),
+				source: ForecastSource.OWN,
+				forecasts: forecastData.aggregate.forecasts,
+			},
+		],
 	};
 	const withRemoved = makeComparisonResults({
 		repos: [
@@ -393,17 +400,17 @@ describe("a run speaks its locale throughout", () => {
 	];
 	const forecastData: ForecastData = {
 		aggregate: { forecasts },
-		repos: [{ repoFullName: "user/repo-a", source: ForecastSource.OWN, forecasts }],
+		repos: [{ repoFullName: toRepositoryFullName("user/repo-a"), source: ForecastSource.OWN, forecasts }],
 	};
 	const stargazerDiff: StargazerDiffResult = {
 		totalNew: 1,
 		entries: [
 			{
-				repoFullName: "user/repo-a",
+				repoFullName: toRepositoryFullName("user/repo-a"),
 				newStargazers: [{ login: "ada", avatarUrl: "", profileUrl: "", starredAt: "2026-01-02T00:00:00Z" }],
 			},
 		],
-		sampledRepos: ["user/huge"],
+		sampledRepos: [toRepositoryFullName("user/huge")],
 	};
 	const results = makeComparisonResults({
 		repos: [

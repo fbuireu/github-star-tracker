@@ -1,6 +1,7 @@
 import { DEFAULTS } from "@config/defaults";
 import type { Config } from "@config/types";
 import { ChartRange, ChartTheme } from "@config/types";
+import { toRepositoryFullName } from "@domain/brands";
 import type { ForecastData } from "@domain/forecast";
 import { ForecastMethod, ForecastSource } from "@domain/forecast";
 import { intlCode, trendIcon } from "@domain/formatting";
@@ -183,7 +184,7 @@ describe("generateHtmlReport", () => {
 			history,
 			forecastData: {
 				aggregate: { forecasts },
-				repos: [{ repoFullName: "user/repo-a", source: ForecastSource.OWN, forecasts }],
+				repos: [{ repoFullName: toRepositoryFullName("user/repo-a"), source: ForecastSource.OWN, forecasts }],
 			},
 			config: { includeCharts: true },
 		});
@@ -267,7 +268,7 @@ describe("generateHtmlReport", () => {
 
 		results.repos.push({
 			name: "fresh",
-			fullName: "user/fresh",
+			fullName: toRepositoryFullName("user/fresh"),
 			owner: "user",
 			current: 7,
 			previous: null,
@@ -292,7 +293,7 @@ describe("generateHtmlReport", () => {
 
 		results.repos.push({
 			name: "gone",
-			fullName: "user/gone",
+			fullName: toRepositoryFullName("user/gone"),
 			owner: "user",
 			current: 0,
 			previous: 3,
@@ -412,7 +413,7 @@ describe("generateHtmlReport", () => {
 		const stargazerDiff: StargazerDiffResult = {
 			entries: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					newStargazers: [
 						{
 							login: "alice",
@@ -439,7 +440,7 @@ describe("generateHtmlReport", () => {
 		const stargazerDiff: StargazerDiffResult = {
 			entries: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					newStargazers: [
 						{
 							login: "alice",
@@ -483,7 +484,7 @@ describe("generateHtmlReport", () => {
 		const stargazerDiff: StargazerDiffResult = {
 			entries: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					newStargazers: [
 						{
 							login: "alice",
@@ -495,7 +496,7 @@ describe("generateHtmlReport", () => {
 				},
 			],
 			totalNew: 1,
-			sampledRepos: ["user/huge"],
+			sampledRepos: [toRepositoryFullName("user/huge")],
 		};
 
 		const html = renderHtml({ stargazerDiff });
@@ -507,7 +508,7 @@ describe("generateHtmlReport", () => {
 		const stargazerDiff: StargazerDiffResult = {
 			entries: [],
 			totalNew: 0,
-			sampledRepos: ["user/huge", "user/big"],
+			sampledRepos: [toRepositoryFullName("user/huge"), toRepositoryFullName("user/big")],
 		};
 
 		const html = renderHtml({ stargazerDiff });
@@ -542,7 +543,7 @@ describe("generateHtmlReport", () => {
 			},
 			repos: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					source: ForecastSource.OWN,
 					forecasts: [
 						{
@@ -586,7 +587,7 @@ describe("generateHtmlReport", () => {
 				repos: [
 					{
 						name: "repo-a",
-						fullName: "user/repo-a",
+						fullName: toRepositoryFullName("user/repo-a"),
 						owner: "user",
 						current: 10,
 						previous: 10,
@@ -623,7 +624,7 @@ describe("generateHtmlReport", () => {
 			},
 			repos: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					source: ForecastSource.OWN,
 					forecasts: [{ method: ForecastMethod.LINEAR_REGRESSION, points: [{ weekOffset: 1, predicted: 17 }] }],
 				},
@@ -652,7 +653,7 @@ describe("generateHtmlReport", () => {
 	});
 
 	it("escapes every GitHub-sourced string it prints", () => {
-		const fullName = "user/repo<b>";
+		const fullName = toRepositoryFullName("user/repo<b>");
 		const forecasts = [{ method: ForecastMethod.LINEAR_REGRESSION, points: [{ weekOffset: 1, predicted: 20 }] }];
 
 		const html = renderHtml({

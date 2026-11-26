@@ -1,3 +1,4 @@
+import type { RepositoryFullName } from "./brands";
 import type { ComparisonResults, RepoInfo, RepoResult, Snapshot, Summary } from "./types";
 
 interface CompareStarsParams {
@@ -15,7 +16,7 @@ export const EMPTY_SUMMARY: Summary = {
 };
 
 export function compareStars({ currentRepos, baselineSnapshot }: CompareStarsParams): ComparisonResults {
-	const previousStars = new Map<string, number>();
+	const previousStars = new Map<RepositoryFullName, number>();
 	for (const repo of baselineSnapshot?.repos ?? []) {
 		previousStars.set(repo.fullName, repo.stars);
 	}
@@ -89,7 +90,7 @@ interface TopRepositoriesParams {
 	limit: number;
 }
 
-export function topRepositories({ repos, limit }: TopRepositoriesParams): string[] {
+export function topRepositories({ repos, limit }: TopRepositoriesParams): RepositoryFullName[] {
 	return rankByStars(repos)
 		.slice(0, limit)
 		.map((repo) => repo.fullName);

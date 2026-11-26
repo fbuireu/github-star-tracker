@@ -1,4 +1,5 @@
 import { ChartCurve, ChartRange, ChartTheme } from "@config/types";
+import { toRepositoryFullName } from "@domain/brands";
 import type { ForecastData } from "@domain/forecast";
 import { ForecastMethod } from "@domain/forecast";
 import type { History } from "@domain/types";
@@ -165,7 +166,7 @@ describe("chart", () => {
 	});
 
 	describe("chartImageUrl: comparison dash patterns", () => {
-		const repoNames = Array.from({ length: 10 }, (_, index) => `user/repo-${index}`);
+		const repoNames = Array.from({ length: 10 }, (_, index) => toRepositoryFullName(`user/repo-${index}`));
 		const history = makeMultiRepoHistory({
 			snapshots: [
 				Object.fromEntries(repoNames.map((name, index) => [name, 10 + index])),
@@ -208,7 +209,11 @@ describe("chart", () => {
 	describe("the spec it draws", () => {
 		const REQUESTS: ChartRequest[] = [
 			starHistory({ history: mockHistory }),
-			{ kind: ChartKind.COMPARISON, history: mockHistory, repoNames: ["user/repo-a", "user/repo-b"] },
+			{
+				kind: ChartKind.COMPARISON,
+				history: mockHistory,
+				repoNames: [toRepositoryFullName("user/repo-a"), toRepositoryFullName("user/repo-b")],
+			},
 			{ kind: ChartKind.FORECAST, history: mockHistory, forecastData },
 		];
 
@@ -339,7 +344,7 @@ describe("chart", () => {
 				request: {
 					kind: ChartKind.COMPARISON,
 					history: mockHistory,
-					repoNames: ["user/repo-a", "user/repo-b"],
+					repoNames: [toRepositoryFullName("user/repo-a"), toRepositoryFullName("user/repo-b")],
 				},
 				locale: "en",
 				smoothing: false,
@@ -552,7 +557,7 @@ describe("chart", () => {
 				request: {
 					kind: ChartKind.COMPARISON,
 					history: mockHistory,
-					repoNames: ["user/repo-a", "user/repo-b"],
+					repoNames: [toRepositoryFullName("user/repo-a"), toRepositoryFullName("user/repo-b")],
 				},
 				locale: "en",
 				showPoints: false,

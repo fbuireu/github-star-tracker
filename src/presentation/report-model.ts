@@ -1,3 +1,4 @@
+import type { RepositoryFullName } from "@domain/brands";
 import { topRepositories } from "@domain/comparison";
 import type { ForecastData, ForecastResult } from "@domain/forecast";
 import type { StargazerDiffEntry } from "@domain/stargazers";
@@ -28,7 +29,7 @@ interface StargazerSection {
 	outcome: StargazerOutcome;
 	totalNew: number;
 	entries: StargazerDiffEntry[];
-	sampledRepos: string[];
+	sampledRepos: RepositoryFullName[];
 }
 
 interface VelocitySection {

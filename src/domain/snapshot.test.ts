@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { toRepositoryFullName } from "./brands";
 import { addSnapshot, getBaselineSnapshot } from "./snapshot";
 import { CompareAgainst, type History, type Snapshot } from "./types";
 
@@ -186,7 +187,7 @@ describe("addSnapshot", () => {
 		const snapshot: Snapshot = {
 			timestamp: "2024-01-01T00:00:00Z",
 			totalStars: 100,
-			repos: [{ name: "test", owner: "user", fullName: "user/test", stars: 100 }],
+			repos: [{ name: "test", owner: "user", fullName: toRepositoryFullName("user/test"), stars: 100 }],
 		};
 		const result = addSnapshot({ history, snapshot, maxHistory: 52 });
 

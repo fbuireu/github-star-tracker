@@ -1,5 +1,6 @@
 import { makeStargazer } from "@shared/tests";
 import { describe, expect, it } from "vitest";
+import { toRepositoryFullName } from "./brands";
 import { buildStarHistory } from "./star-history";
 import type { RepoStargazers } from "./stargazers";
 import type { SnapshotRepo } from "./types";
@@ -15,7 +16,7 @@ interface RepoTotalParams {
 function repoTotal({ fullName, stars }: RepoTotalParams): SnapshotRepo {
 	const [owner, name] = fullName.split("/");
 
-	return { fullName, name, owner, stars };
+	return { fullName: toRepositoryFullName(fullName), name, owner, stars };
 }
 
 interface RepoStargazersParams {
@@ -26,7 +27,7 @@ interface RepoStargazersParams {
 
 function repoStargazers({ fullName, dates, sampled = false }: RepoStargazersParams): RepoStargazers {
 	return {
-		repoFullName: fullName,
+		repoFullName: toRepositoryFullName(fullName),
 		stargazers: dates.map((starredAt) => makeStargazer({ starredAt })),
 		sampled,
 	};

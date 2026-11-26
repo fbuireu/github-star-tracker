@@ -1,4 +1,5 @@
 import type { Config } from "@config/types";
+import type { RepositoryFullName } from "@domain/brands";
 import { type ForecastData, ForecastSource } from "@domain/forecast";
 import { buildStarHistory } from "@domain/star-history";
 import type { RepoStargazers } from "@domain/stargazers";
@@ -56,8 +57,8 @@ export function resolveChartHistories({
 				})
 			: { snapshots: [] };
 
-	const reconstructions = new Map<string, History | null>();
-	const reconstructedForRepo = (repoFullName: string): History | null => {
+	const reconstructions = new Map<RepositoryFullName, History | null>();
+	const reconstructedForRepo = (repoFullName: RepositoryFullName): History | null => {
 		const known = reconstructions.get(repoFullName);
 
 		if (known !== undefined) return known;
@@ -90,7 +91,7 @@ interface BuildChartFilesParams {
 	config: Config;
 	chartHistories: ChartHistories;
 	forecastData: ForecastData | null;
-	topRepoNames: string[];
+	topRepoNames: RepositoryFullName[];
 }
 
 export function buildChartFiles({

@@ -59,10 +59,13 @@ instead of being re-raised every six months.
 finished work rather than a debt, and the maintenance contract in [AGENTS.md](../../AGENTS.md) is what keeps
 the name true.
 
-The rejected alternative is the one this file exists to stop being re-proposed: turning the primitives
-`fullName`, `starredAt` and `timestamp` into branded types across the tree. Each of them is genuinely doing
-several jobs and each would pass question 3, which is exactly why it is worth recording that they were
-weighed and left alone. The worked cases below are that record.
+The alternative this file exists to stop being re-proposed is turning every primitive into a branded type across
+the tree. A brand is the plain string at run time (`string & { readonly [brand]: true }`), so it moves nothing on the
+Data Branch and needs no `DATA_FORMAT_VERSION` bump; what it costs is an import in each layer it crosses and a
+constructor at each boundary it enters through, and it earns that only where a guard can refuse something. The
+primitives `fullName`, `starredAt` and `timestamp` were weighed one by one: `fullName` passes, and is branded as
+`RepositoryFullName`; `starredAt` and `timestamp` have no invariant a guard could enforce and stay strings. The
+worked cases below are that record.
 
 ### Worked cases
 
@@ -89,23 +92,38 @@ does not cross a layer, is not persisted, and no Snapshot timestamp can collide 
 So no `FirstRun` value object; `prepareReportData` returns the boolean beside the string it already derives
 from the same input, and the illegal state stops being representable.
 
-**Rejected: a `Timestamp` type for `starredAt`.** It is compared with `localeCompare` in `diffStargazers`,
-parsed with `toEpochMs` in `buildStarHistory` and checked with `Date.parse` in
-`warnWhenHistoryIsUnreconstructable`, so the same primitive is read three ways. Question 3 says yes, and a
-branded type would still have to be unwrapped at every reader. The rule is already named where a reader
-meets it: the stargazer-diffing section of `src/domain/AGENTS.md` states that the sort is correct only while
+**Rejected: a `Timestamp` type for `starredAt` and `timestamp`.** `starredAt` is compared with `localeCompare` in
+`diffStargazers`, parsed with `toEpochMs` in `buildStarHistory` and checked with `Date.parse` in
+`warnWhenHistoryIsUnreconstructable`, so the same primitive is read three ways, and a Snapshot's `timestamp` may be
+unreadable by design ([ADR 0017](./0017-velocity-and-forecast-read-unparseable-timestamps-differently.md)). Question 3
+says yes, but the one invariant a brand could certify, an ISO instant, is the one this action must tolerate
+breaking, so the guard that makes one at a boundary would accept every string and the brand would rename `string`
+without refusing anything; and the escape tests feed `starredAt` hostile text on purpose. The rule is already named
+where a reader meets it: the stargazer-diffing section of `src/domain/AGENTS.md` states that the sort is correct only while
 every value is a same-format ISO string, and [`CODING_STANDARDS.md`](../../CODING_STANDARDS.md) has
 `@infrastructure` pass it through as GitHub's raw ISO string, never normalized. A written rule beats a type
 that crosses every layer.
 
-**Rejected: a `RepoFullName` type.** `fullName` is a `Map` key in `compareStars`, split on `/` for a removed
-repository's owner, split again for the comparison chart's short labels, interpolated into GitHub URLs by
+**Accepted as a brand: `RepositoryFullName`.** `fullName` is a `Map` key in `compareStars`, split on `/` for a
+removed repository's owner, split again for the comparison chart's short labels, interpolated into GitHub URLs by
 both report dialects, and turned into a filename by `perRepoChartFile`. All of those jobs, and it is persisted in
-every Snapshot. It passes every question, and it was still rejected: each of its hazards is already
-named at the place it bites, `perRepoChartFile` replacing only the first `/` and `compareStars` resolving
-duplicate keys last-wins, and a type would have prevented neither. It would, however, appear in `Snapshot`,
-`SnapshotRepo`, `RepoInfo`, `RepoResult` and `StargazerMap`, and so in the persisted format and its version.
-Revisit it only alongside a `DATA_FORMAT_VERSION` bump that is happening anyway.
+every Snapshot. It passes every question, and it was first rejected because a type would appear in `Snapshot`,
+`SnapshotRepo`, `RepoInfo`, `RepoResult` and `StargazerMap`, and so in the persisted format and its version. A brand
+does not: it is the plain string, the file is byte for byte what it was, and `DATA_FORMAT_VERSION` stays. What it
+buys is a guard that refuses a string that is not one owner and one name at the two places a name enters (a GitHub
+row and a stored Snapshot, through `RepositoryFullNameSchema`), which is also what makes `perRepoChartFile`'s single
+`replace` safe, and a name that cannot be confused with a `name`, an `owner` or a login. The hazards named where they
+bite stay named: `compareStars` still resolves duplicate keys last-wins.
+
+**Accepted as a brand: `DataBranchName`.** The `data-branch` input is the one value that reaches a git argument
+(`ls-remote`, `checkout --orphan`, the `HEAD:<branch>` refspec) and a path (`.<branch>`), and `loadConfig` already
+refuses a name git does not accept. The brand carries that check to the adapters, so `initializeDataBranch` and
+`commitAndPush` cannot be handed a string that skipped it.
+
+**Rejected: a URL, a login, a `name` or an `owner`, a Star Count or a Delta.** The Reports escape every one of them
+and the escape tests feed them hostile text on purpose (`avatarUrl: "<b>"`), so a guard that refused such a value would
+make the cases the escaping exists for unreachable; and a Star Count or a Delta is arithmetic, where every sum would
+have to be branded again.
 
 **Rejected: unifying the two chart style projections.** `charts.ts` and `emailChartStyle` both project
 `Config` onto an adapter style, and a set of options appears in both. The parity a shared type would assert is
@@ -124,7 +142,7 @@ is, and named here so it is not re-raised as an oversight.
 ## Consequences
 
 - A finding closed by a written rule is closed. Reopening one means showing that one of the
-  answers changed, not that the primitive still looks untyped. The `starredAt`, `fullName`, chart
+  answers changed, not that the primitive still looks untyped. The `starredAt` and `timestamp`, chart
   style and `MS_PER_DAY` cases above are closed on that basis.
 - **The commit message has to say which answer applied.** "This is a guard" does real work: it tells the
   next reader that the accompanying test constructs an unreachable state deliberately, so they do not go

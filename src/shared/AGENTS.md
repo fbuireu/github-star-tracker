@@ -1,8 +1,8 @@
 # src/shared
 
 The escape hatch for code that more than one layer, or two `@infrastructure` adapters, needs and that is not
-domain logic, configuration, rendering or I/O. It holds [`errors.ts`](./errors.ts) and `tests/`, a barrel of
-fixture factories.
+domain logic, configuration, rendering or I/O. It holds [`errors.ts`](./errors.ts),
+[`schemas.ts`](./schemas.ts) and `tests/`, a barrel of fixture factories.
 
 ## errors.ts
 
@@ -27,10 +27,19 @@ without it `describeIssue` reads `found nothing` for every issue.
   has no status to fall back on, so a blank message becomes `String(error)`. Folding one into the other breaks
   `describeFetchError`'s tests.
 
+## schemas.ts
+
+`RepositoryFullNameSchema` reads a string and hands it back as a `RepositoryFullName`
+([`@domain/brands`](../domain/brands.ts)): `z.pipe(z.string(), z.custom<RepositoryFullName>(isRepositoryFullName))`.
+A non-string fails as `expected string` first, and a string that is not one owner and one name fails as a custom
+issue that `describeIssue` words as `fullName (found "test")`. Its readers are `GitHubRepoSchema` and
+`SnapshotRepoSchema`, in two adapters that may not import each other, so no adapter holds it. It is the one value
+import `@shared` makes from `@domain`, with `toRepositoryFullName` for the fixtures.
+
 ## tests/
 
 Pure factories, all exported from [`src/shared/tests/index.ts`](./tests/index.ts): `makeConfig`, `makeRepoInfo`,
-`makeStargazer`, `makeStargazerSeries`, `makeSnapshot`, `makeHistory`, `makeMultiRepoHistory`,
+`makeStargazer`, `makeStargazerMap`, `makeStargazerSeries`, `makeSnapshot`, `makeHistory`, `makeMultiRepoHistory`,
 `makeRepoResult` and `makeComparisonResults`. Each builds a value with sensible
 defaults so a test only spells out the fields it actually asserts on; mocking stays in the test files that
 need it.
@@ -46,6 +55,9 @@ need it.
   segment: a bare `'repo-a'` key yields `name: undefined` and a broken fixture.
 - Overrides are a shallow merge. Replacing `summary` replaces the whole object, so every field must be
   supplied, and nothing is recomputed from `repos`. Keeping the two consistent is the test's job.
+- A factory builds every `RepositoryFullName` through `toRepositoryFullName`, so a name without an owner throws in
+  the factory; `makeStargazerMap` takes plain strings for its keys and brands them the same way. Test files do the
+  same, and never cast.
 - `makeConfig` shares `DEFAULTS`' array instances. The spread is shallow, so the list fields are the
   _same arrays_ on every config the factory ever returns. It follows `Config` through `DEFAULTS`, so a new
   key needs no edit here.
@@ -66,4 +78,4 @@ need it.
   elsewhere, never as an uncovered-lines failure, and an unused one shows up nowhere. After changing a
   default, run the whole suite: the blast radius crosses layers.
 - `tests/index.ts` redeclares `MS_PER_DAY` rather than importing it, because `shared` may import `@domain` for
-  types only ([ADR 0022](../../docs/adr/0022-a-concept-earns-a-type-when-it-crosses-a-boundary.md)).
+  types only, bar `@domain/brands` ([ADR 0022](../../docs/adr/0022-a-concept-earns-a-type-when-it-crosses-a-boundary.md)).

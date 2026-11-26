@@ -1,3 +1,5 @@
+import { toDataBranchName } from "@domain/brands";
+import { makeStargazerMap } from "@shared/tests";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, initializeDataBranch } from "../git/worktree";
 import type { PublishedArtefacts } from "./data-branch";
@@ -51,7 +53,7 @@ function makeArtefacts(overrides: Partial<PublishedArtefacts> = {}): PublishedAr
 	};
 }
 
-const BASE = { dataBranch: "star-data", readOnly: false, token: "tok" };
+const BASE = { dataBranch: toDataBranchName("star-data"), readOnly: false, token: "tok" };
 
 beforeEach(() => {
 	vi.resetAllMocks();
@@ -72,7 +74,7 @@ describe("withDataBranch", () => {
 		});
 
 		expect(initializeDataBranch).toHaveBeenCalledWith({
-			dataBranch: "star-data",
+			dataBranch: toDataBranchName("star-data"),
 			readOnly: false,
 			token: "tok",
 		});
@@ -155,11 +157,11 @@ describe("publish", () => {
 
 		expect(writeStargazers).not.toHaveBeenCalled();
 
-		await publish({ artefacts: makeArtefacts({ stargazerMap: { "user/repo": ["a"] } }) });
+		await publish({ artefacts: makeArtefacts({ stargazerMap: makeStargazerMap({ "user/repo": ["a"] }) }) });
 
 		expect(writeStargazers).toHaveBeenCalledWith({
 			dataDir: DATA_DIR,
-			stargazerMap: { "user/repo": ["a"] },
+			stargazerMap: makeStargazerMap({ "user/repo": ["a"] }),
 		});
 	});
 
@@ -189,7 +191,7 @@ describe("publish", () => {
 
 		expect(commitAndPush).toHaveBeenCalledWith({
 			dataDir: DATA_DIR,
-			dataBranch: "star-data",
+			dataBranch: toDataBranchName("star-data"),
 			message: "Update star data: 100 total (+10)",
 			token: "tok",
 		});
@@ -229,7 +231,7 @@ describe("publish", () => {
 
 		await publish({
 			artefacts: makeArtefacts({
-				stargazerMap: { "user/repo": ["a"] },
+				stargazerMap: makeStargazerMap({ "user/repo": ["a"] }),
 				charts: [{ filename: "a.svg", svg: "<svg/>" }],
 			}),
 		});

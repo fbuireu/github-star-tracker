@@ -18,9 +18,12 @@ The validating parsers are `zod/mini` schemas behind plain functions: each one i
 runs ([ADR 0023](../../docs/adr/0023-untrusted-input-is-validated-with-zod-mini.md)). They take `unknown`, which
 lets one parser serve both the input string and the raw YAML value. The list parsers (`parseList`,
 `parseNumberList`, `toStringList`) split and de-duplicate rather than validate, and are hand-written. `loader.ts`
-checks four values itself with `z.validate`: the file's top level (`ConfigFileSchema`), `VisibilitySchema`,
-`DataBranchSchema` (git's ref rules as one `refine`) and the enum schema each `enumField` row builds once. None of
-them transforms and each message is written here, so the value that passes is the value that was given.
+checks four values itself: the file's top level (`ConfigFileSchema`), `VisibilitySchema`,
+`DataBranchSchema` and the enum schema each `enumField` row builds once, the first three through `z.validate` and
+`DataBranchSchema` through `safeParse`, because `z.validate` narrows to a schema's input type and only a parse hands
+back the `DataBranchName` brand. `DataBranchSchema` is `isDataBranchName` from
+[`@domain/brands`](../domain/brands.ts), git's ref rules, behind a `z.string()`. None of them transforms and each
+message is written here, so the value that passes is the value that was given.
 `CustomMilestonesFileSchema` is the one schema it parses with, turning a YAML list or number into the text
 `parseNumberList` reads.
 
@@ -62,6 +65,9 @@ never warns, and `chartCustomMilestones` has its own precedence (see below).
   `data-branch`, and a config file that exists but cannot be read. Everything else falls back: a bad input other
   than `send-on-no-changes`, a bad enum from either source and malformed YAML warn, and any other bad
   config-file value is silent (see _Gotchas_). A missing config file is `info`, not a warning.
+- `Config.dataBranch` is a `DataBranchName`, so the one path that reaches git as a branch name has passed
+  `isDataBranchName`: `resolveDataBranch` for an input or the file, and `DEFAULTS`, which builds its default with
+  `toDataBranchName` (it throws on a name the rules reject, at module load).
 - `data-branch` validation rejects `''`, `'@'`, whitespace, `~ ^ : ? * [ \`, control characters, the
   sequences `..` `//` `/.` `@{`, a leading `-` `.` `/`, and a trailing `/` `.` `.lock`. It accepts
   `data/star-tracker`, `_star-data`, `stars@v2`, `v1.2.3`, `UPPER_case-1`. A config-file value that is not a

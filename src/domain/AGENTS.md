@@ -7,7 +7,7 @@ reports (`@presentation/*`) and does not sequence anything (`@application/tracke
 
 One module per concept, each with a colocated `*.test.ts`: `measurement`, `comparison`, `snapshot`,
 `forecast`, `velocity`, `growth`, `stargazers`, `star-history`, `tracked-set`, `sampling`, `formatting`,
-`notification`, `time`, plus [`types.ts`](./types.ts) and [`constants.ts`](./constants.ts).
+`notification`, `time`, `brands`, plus [`types.ts`](./types.ts) and [`constants.ts`](./constants.ts).
 
 [`tracked-set.ts`](./tracked-set.ts) and [`sampling.ts`](./sampling.ts) are the two modules `@infrastructure` calls rather than `@application`.
 
@@ -19,6 +19,34 @@ GitHub's paging ceiling, `sampledPages` picks the evenly-spread pages Smart Samp
 last always among them and the whole budget spent on distinct pages even when the range is barely wider than it
 (before rounding, consecutive picks are more than a page apart), and `coveredStars` says how many Stars those pages
 account for, the figure [`star-history.ts`](./star-history.ts) reads to decide whether to draw a Ramped Tail.
+
+## Brands
+
+[`brands.ts`](./brands.ts) declares the two branded strings the tree passes around, each the plain string at run
+time (`declare const fooBrand: unique symbol; type Foo = string & { readonly [fooBrand]: true }`), so the Stored
+History, the Reports and the outputs are byte for byte what they were
+([ADR 0022](../../docs/adr/0022-a-concept-earns-a-type-when-it-crosses-a-boundary.md)).
+
+- `RepositoryFullName` is a Repository's full name, one owner and one name joined by a single `/`
+  (`isRepositoryFullName`). It types `fullName` on `RepoInfo`, `SnapshotRepo` and `RepoResult`, every
+  `repoFullName`, the `topRepositories` result and the keys of `StargazerMap`, so a short `name`, an `owner` or a
+  login cannot stand in for it. A key of `StargazerMap` is written as a computed key from a branded value; a literal
+  `{ "user/repo": [...] }` does not type-check, and tests build one with `makeStargazerMap`.
+- `DataBranchName` is a name git accepts as a branch (`isDataBranchName`, the rules `data-branch` is held to). It
+  types `Config.dataBranch` and every `dataBranch` that reaches a git argument.
+- A brand is made without a cast, in one of three ways: a schema that wraps the guard (`RepositoryFullNameSchema` in
+  `@shared/schemas`, `DataBranchSchema` in `@config/loader`, built as `z.pipe(z.string(), z.custom<Foo>(isFoo))`,
+  because `.brand<"Foo">()` yields zod's own brand type, which a declaration in this pure layer cannot name and
+  which is not assignable to the one declared here), the guard on its own (`readStargazers` keys), or the
+  constructor `toRepositoryFullName` / `toDataBranchName`, which throws on a value the guard rejects and is what
+  `DEFAULTS` and the fixture factories call.
+- Not branded, on purpose: a timestamp (`timestamp`, `starredAt`), whose only invariant is the one
+  [ADR 0017](../../docs/adr/0017-velocity-and-forecast-read-unparseable-timestamps-differently.md) and `I5` leave
+  open, a string that may not parse, so no guard could refuse anything; a login, an avatar or profile URL, a repository
+  `name` and an `owner`, which the Reports escape because the escape tests feed them hostile text; and a Star Count or
+  a Delta, whose arithmetic would unbrand every result.
+- The shape on disk is the plain string, so `DATA_FORMAT_VERSION` stays; `readHistory` is stricter about a
+  `fullName` only, and a hand-edited one that is not an owner and a name stops the Run.
 
 ## The Run Measurement is the layer's front door
 

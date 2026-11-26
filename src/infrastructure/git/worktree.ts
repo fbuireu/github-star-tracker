@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as core from "@actions/core";
+import type { DataBranchName } from "@domain/brands";
 import { errorMessage } from "@shared/errors";
 import { authenticatedArgs, execute } from "./commands";
 
@@ -19,7 +20,7 @@ function ensureGitRepository(): void {
 }
 
 interface InitializeDataBranchParams {
-	dataBranch: string;
+	dataBranch: DataBranchName;
 	readOnly: boolean;
 	token: string;
 }

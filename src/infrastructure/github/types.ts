@@ -1,11 +1,12 @@
 import type { GitHub } from "@actions/github/lib/utils";
+import { RepositoryFullNameSchema } from "@shared/schemas";
 import * as z from "zod/mini";
 
 export type Octokit = InstanceType<typeof GitHub>;
 
 export const GitHubRepoSchema = z.object({
 	name: z.string(),
-	full_name: z.string(),
+	full_name: RepositoryFullNameSchema,
 	owner: z.object({ login: z.string() }),
 	private: z.boolean(),
 	archived: z.boolean(),

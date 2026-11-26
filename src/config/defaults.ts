@@ -1,3 +1,4 @@
+import { toDataBranchName } from "@domain/brands";
 import { CompareAgainst, NotificationMode } from "@domain/types";
 import type { Config } from "./types";
 import { ChartAxisSide, ChartCurve, ChartRange, ChartTheme, Visibility } from "./types";
@@ -11,7 +12,7 @@ export const DEFAULTS: Config = {
 	excludeOrgs: [],
 	onlyOrgs: [],
 	minStars: 0,
-	dataBranch: "star-tracker-data",
+	dataBranch: toDataBranchName("star-tracker-data"),
 	maxHistory: 52,
 	compareAgainst: CompareAgainst.LAST_RUN,
 	readOnly: false,

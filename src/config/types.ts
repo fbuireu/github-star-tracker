@@ -1,3 +1,4 @@
+import type { DataBranchName } from "@domain/brands";
 import type { CompareAgainst, NotificationMode } from "@domain/types";
 import type { Locale } from "@i18n";
 
@@ -52,7 +53,7 @@ export interface Config {
 	excludeOrgs: string[];
 	onlyOrgs: string[];
 	minStars: number;
-	dataBranch: string;
+	dataBranch: DataBranchName;
 	maxHistory: number;
 	compareAgainst: CompareAgainst;
 	readOnly: boolean;

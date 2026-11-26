@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as core from "@actions/core";
+import { toDataBranchName } from "@domain/brands";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { execute } from "./commands";
 import { cleanup, initializeDataBranch } from "./worktree";
@@ -16,7 +17,7 @@ vi.mock("@actions/core", () => ({
 	setSecret: vi.fn(),
 }));
 
-const BRANCH = "star-tracker-data";
+const BRANCH = toDataBranchName("star-tracker-data");
 const DATA_DIR = `.${BRANCH}`;
 const TOKEN = "secret-token";
 const CREDENTIAL = Buffer.from(`x-access-token:${TOKEN}`).toString("base64");

@@ -1,4 +1,5 @@
 import * as core from "@actions/core";
+import type { DataBranchName } from "@domain/brands";
 import type { StargazerMap } from "@domain/stargazers";
 import type { History } from "@domain/types";
 import { cleanup, initializeDataBranch } from "../git/worktree";
@@ -36,7 +37,7 @@ export interface DataBranch {
 }
 
 interface WithDataBranchParams<T> {
-	dataBranch: string;
+	dataBranch: DataBranchName;
 	readOnly: boolean;
 	token: string;
 	run: (branch: DataBranch) => Promise<T>;
@@ -58,7 +59,7 @@ export async function withDataBranch<T>({ dataBranch, readOnly, token, run }: Wi
 
 interface PublishParams {
 	dataDir: string;
-	dataBranch: string;
+	dataBranch: DataBranchName;
 	readOnly: boolean;
 	token: string;
 	artefacts: PublishedArtefacts;

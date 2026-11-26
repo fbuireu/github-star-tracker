@@ -1,3 +1,4 @@
+import type { RepositoryFullName } from "@domain/brands";
 import type { ForecastResult } from "@domain/forecast";
 import type { History } from "@domain/types";
 
@@ -19,12 +20,12 @@ export interface ColorPalette {
 
 export interface ChartHistories {
 	aggregate: History;
-	forRepo: (repoFullName: string) => History;
-	reconstructedForRepo: (repoFullName: string) => History | null;
+	forRepo: (repoFullName: RepositoryFullName) => History;
+	reconstructedForRepo: (repoFullName: RepositoryFullName) => History | null;
 }
 
 export interface TopRepo {
-	fullName: string;
+	fullName: RepositoryFullName;
 	current: number;
 	delta: number;
 }
@@ -34,7 +35,7 @@ export interface PerRepoChart extends TopRepo {
 }
 
 export interface PerRepoForecast {
-	repoFullName: string;
+	repoFullName: RepositoryFullName;
 	forecasts: ForecastResult[];
 	chartHistory: History | null;
 }

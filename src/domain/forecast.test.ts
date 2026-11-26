@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { toRepositoryFullName } from "./brands";
 import type { ForecastData } from "./forecast";
 import { computeForecast, ForecastMethod, ForecastSource } from "./forecast";
 import type { History, SnapshotRepo } from "./types";
@@ -56,23 +57,23 @@ describe("computeForecast", () => {
 				{
 					timestamp: "2026-01-01",
 					totalStars: 100,
-					repos: [{ fullName: "user/repo-a", name: "repo-a", owner: "user", stars: 50 }],
+					repos: [{ fullName: toRepositoryFullName("user/repo-a"), name: "repo-a", owner: "user", stars: 50 }],
 				},
 				{
 					timestamp: "2026-01-08",
 					totalStars: 110,
-					repos: [{ fullName: "user/repo-a", name: "repo-a", owner: "user", stars: 55 }],
+					repos: [{ fullName: toRepositoryFullName("user/repo-a"), name: "repo-a", owner: "user", stars: 55 }],
 				},
 				{
 					timestamp: "2026-01-15",
 					totalStars: 120,
-					repos: [{ fullName: "user/repo-a", name: "repo-a", owner: "user", stars: 60 }],
+					repos: [{ fullName: toRepositoryFullName("user/repo-a"), name: "repo-a", owner: "user", stars: 60 }],
 				},
 			],
 		};
 
 		const result = expectForecast(
-			computeForecast({ history, topRepoNames: ["user/repo-a"], historyForRepo: () => null }),
+			computeForecast({ history, topRepoNames: [toRepositoryFullName("user/repo-a")], historyForRepo: () => null }),
 		);
 
 		expect(result.repos).toHaveLength(1);
@@ -82,7 +83,7 @@ describe("computeForecast", () => {
 
 	it("fits a repository only to the Snapshots that hold it, never to a zero where it is missing", () => {
 		const holding = (stars: number): SnapshotRepo[] => [
-			{ fullName: "user/repo-a", name: "repo-a", owner: "user", stars },
+			{ fullName: toRepositoryFullName("user/repo-a"), name: "repo-a", owner: "user", stars },
 		];
 		const history: History = {
 			snapshots: [
@@ -94,14 +95,16 @@ describe("computeForecast", () => {
 		};
 
 		const result = expectForecast(
-			computeForecast({ history, topRepoNames: ["user/repo-a"], historyForRepo: () => null }),
+			computeForecast({ history, topRepoNames: [toRepositoryFullName("user/repo-a")], historyForRepo: () => null }),
 		);
 
 		expect(result.repos[0].forecasts.map((forecast) => forecast.points[0].predicted)).toEqual([78, 78]);
 	});
 
 	it("fits a repository the Stored History met late from its first Snapshot, not from the zeros before it joined (#148)", () => {
-		const late = (stars: number): SnapshotRepo[] => [{ fullName: "user/late", name: "late", owner: "user", stars }];
+		const late = (stars: number): SnapshotRepo[] => [
+			{ fullName: toRepositoryFullName("user/late"), name: "late", owner: "user", stars },
+		];
 		const history: History = {
 			snapshots: [
 				{ timestamp: "2026-01-01T00:00:00Z", totalStars: 500, repos: [] },
@@ -114,7 +117,7 @@ describe("computeForecast", () => {
 		};
 
 		const result = expectForecast(
-			computeForecast({ history, topRepoNames: ["user/late"], historyForRepo: () => null }),
+			computeForecast({ history, topRepoNames: [toRepositoryFullName("user/late")], historyForRepo: () => null }),
 		);
 
 		expect(result.repos).toHaveLength(1);
@@ -131,12 +134,15 @@ describe("computeForecast", () => {
 			snapshots: Array.from({ length: 4 }, (_, index) => ({
 				timestamp: new Date(Date.UTC(2026, 0, 1 + index * 7)).toISOString(),
 				totalStars: 100 + index,
-				repos: index >= 4 - heldBy ? [{ fullName: "user/young", name: "young", owner: "user", stars: 10 + index }] : [],
+				repos:
+					index >= 4 - heldBy
+						? [{ fullName: toRepositoryFullName("user/young"), name: "young", owner: "user", stars: 10 + index }]
+						: [],
 			})),
 		};
 
 		const result = expectForecast(
-			computeForecast({ history, topRepoNames: ["user/young"], historyForRepo: () => null }),
+			computeForecast({ history, topRepoNames: [toRepositoryFullName("user/young")], historyForRepo: () => null }),
 		);
 
 		expect(result.aggregate.forecasts).toHaveLength(2);
@@ -181,7 +187,7 @@ describe("computeForecast", () => {
 
 	it("fits a Top Repository to its own history, not to the aggregate lead-in", () => {
 		const day = (index: number): string => new Date(Date.UTC(2020, 0, 1 + index)).toISOString();
-		const young = "user/young";
+		const young = toRepositoryFullName("user/young");
 		const aggregate: History = {
 			snapshots: Array.from({ length: 6 }, (_, index) => ({
 				timestamp: day(index * 400),
@@ -211,7 +217,7 @@ describe("computeForecast", () => {
 	});
 
 	it("falls back to the aggregate when a repository has too little history of its own", () => {
-		const repo = "user/a";
+		const repo = toRepositoryFullName("user/a");
 		const withRepo = (stars: number) => [{ fullName: repo, name: "a", owner: "user", stars }];
 		const history: History = {
 			snapshots: [
@@ -238,8 +244,8 @@ describe("computeForecast", () => {
 
 	it("reports which history each repository was fitted to", () => {
 		const reposAt = (step: number): SnapshotRepo[] => [
-			{ fullName: "user/a", name: "a", owner: "user", stars: step * 10 },
-			{ fullName: "user/b", name: "b", owner: "user", stars: step * 20 },
+			{ fullName: toRepositoryFullName("user/a"), name: "a", owner: "user", stars: step * 10 },
+			{ fullName: toRepositoryFullName("user/b"), name: "b", owner: "user", stars: step * 20 },
 		];
 		const history: History = {
 			snapshots: [
@@ -252,7 +258,7 @@ describe("computeForecast", () => {
 		const result = expectForecast(
 			computeForecast({
 				history,
-				topRepoNames: ["user/a", "user/b"],
+				topRepoNames: [toRepositoryFullName("user/a"), toRepositoryFullName("user/b")],
 				historyForRepo: (repoFullName) => (repoFullName === "user/a" ? history : null),
 			}),
 		);

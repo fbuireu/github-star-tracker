@@ -1,3 +1,5 @@
+import type { RepositoryFullName } from "./brands";
+
 export const CompareAgainst = {
 	LAST_RUN: "last-run",
 	H24: "24h",
@@ -17,7 +19,7 @@ export type NotificationMode = (typeof NotificationMode)[keyof typeof Notificati
 export interface RepoInfo {
 	owner: string;
 	name: string;
-	fullName: string;
+	fullName: RepositoryFullName;
 	private: boolean;
 	archived: boolean;
 	fork: boolean;
@@ -25,7 +27,7 @@ export interface RepoInfo {
 }
 
 export interface SnapshotRepo {
-	fullName: string;
+	fullName: RepositoryFullName;
 	name: string;
 	owner: string;
 	stars: number;
@@ -44,7 +46,7 @@ export interface History {
 
 export interface RepoResult {
 	name: string;
-	fullName: string;
+	fullName: RepositoryFullName;
 	owner: string;
 	current: number;
 	previous: number | null;

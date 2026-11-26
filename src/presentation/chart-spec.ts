@@ -1,4 +1,5 @@
 import { ChartRange } from "@config/types";
+import type { RepositoryFullName } from "@domain/brands";
 import { DAYS_PER_WEEK, MS_PER_DAY, STAR_MILESTONES } from "@domain/constants";
 import { type ForecastData, ForecastMethod, type ForecastResult } from "@domain/forecast";
 import { buildAxisLabels, formatCount, formatDate, isoDate } from "@domain/formatting";
@@ -338,7 +339,7 @@ function starHistorySpec({
 }
 
 interface PerRepoSpecParams extends SelectWindowParams {
-	repoFullName: string;
+	repoFullName: RepositoryFullName;
 	title: string;
 	palette: ColorPalette;
 	lineColor?: string;
@@ -369,7 +370,7 @@ function perRepoSpec({ repoFullName, title, palette, lineColor, ...window }: Per
 }
 
 interface ComparisonSpecParams extends SelectWindowParams {
-	repoNames: string[];
+	repoNames: RepositoryFullName[];
 	title: string;
 }
 
@@ -417,7 +418,7 @@ interface ForecastChartSpecParams extends Omit<SelectWindowParams, "axisLabels">
 	forecasts: ForecastResult[];
 	observed: (snapshots: Snapshot[]) => number[];
 	title: string;
-	repoFullName: string | null;
+	repoFullName: RepositoryFullName | null;
 	palette: ColorPalette;
 	lineColor?: string;
 }
@@ -427,7 +428,7 @@ interface ForecastSpecParams extends Omit<ForecastChartSpecParams, "forecasts" |
 }
 
 interface PerRepoForecastSpecParams extends ForecastSpecParams {
-	repoFullName: string;
+	repoFullName: RepositoryFullName;
 }
 
 function forecastSpec({ forecastData, ...rest }: ForecastSpecParams): ChartSpec | null {
@@ -557,13 +558,13 @@ interface StarHistoryChartRequest extends ChartRequestBase {
 
 interface PerRepoChartRequest extends ChartRequestBase {
 	kind: typeof ChartKind.PER_REPO;
-	repoFullName: string;
+	repoFullName: RepositoryFullName;
 	lineColor?: string;
 }
 
 interface ComparisonChartRequest extends ChartRequestBase {
 	kind: typeof ChartKind.COMPARISON;
-	repoNames: string[];
+	repoNames: RepositoryFullName[];
 }
 
 interface ForecastChartRequest extends ChartRequestBase {
@@ -575,7 +576,7 @@ interface ForecastChartRequest extends ChartRequestBase {
 interface PerRepoForecastChartRequest extends ChartRequestBase {
 	kind: typeof ChartKind.PER_REPO_FORECAST;
 	forecastData: ForecastData;
-	repoFullName: string;
+	repoFullName: RepositoryFullName;
 	lineColor?: string;
 }
 

@@ -29,13 +29,15 @@ flowchart RL
     infrastructure --> shared
     shared -.->|test fixtures only| config
     shared -.->|test fixtures only| domain
+    shared -->|brand guards| domain
 ```
 
 Every arrow above is an import a layer is allowed to make, whether or not its source makes it; anything not drawn is
 forbidden, bar the test exceptions
 [`ARCHITECTURE.md`](https://github.com/fbuireu/github-star-tracker/blob/main/ARCHITECTURE.md#1-layer-map) names. The
 two dashed arrows are the fixture factories in `shared/tests`, which read `DEFAULTS` and the `Config` and domain types
-and are imported by `*.test.ts` files only.
+and are imported by `*.test.ts` files only. The solid arrow from `shared` to `domain` is the one schema `shared` holds,
+which wraps the guard of a branded string declared in `domain`.
 
 Each layer documents what it does, and what bites while changing it, in a colocated `AGENTS.md`; the rules for how code is written anywhere in the tree are [`CODING_STANDARDS.md`](https://github.com/fbuireu/github-star-tracker/blob/main/CODING_STANDARDS.md).
 
@@ -70,7 +72,9 @@ One ubiquitous language. [`GLOSSARY.md`](https://github.com/fbuireu/github-star-
 
 A domain that performs no I/O: `domain`, `presentation` and `i18n` reach no network, no filesystem and no clock beyond an injectable `now`, which is what lets the arithmetic and every rendered artefact be exercised on plain values with no GitHub API, git or SMTP anywhere near the test.
 
-The rest of the tactical catalogue is taken only where it fits. There are no bounded contexts, because there is one language and one use case. There are no aggregates, because no value here has a lifecycle to guard: each is built once per run and never updated in place. The Repository pattern is present in shape, as the single data-branch facade, without the vocabulary or the interface-with-one-implementer that usually travels with it. Value objects are decided per concept rather than by default.
+The rest of the tactical catalogue is taken only where it fits. There are no bounded contexts, because there is one language and one use case. There are no aggregates, because no value here has a lifecycle to guard: each is built once per run and never updated in place. The Repository pattern is present in shape, as the single data-branch facade, without the vocabulary or the interface-with-one-implementer that usually travels with it. Value objects are decided per concept rather than by default, and where one is earned it is a branded string, the
+plain string at run time, so the Stored History, the Reports and the outputs do not change: a repository's full name and
+the Data Branch's name, each made by a schema or a constructor and never by a cast.
 
 Neither half of that is a matter of taste. The boundaries are asserted by a test that reads the layer table as data, and the vocabulary is what the glossary and the per-layer guides are for. [ADR 0004](https://github.com/fbuireu/github-star-tracker/blob/main/docs/adr/0004-layered-source-structure.md) records the reasoning pattern by pattern, and [ADR 0022](https://github.com/fbuireu/github-star-tracker/blob/main/docs/adr/0022-a-concept-earns-a-type-when-it-crosses-a-boundary.md) the one question it cannot answer once for the whole tree, when a bare `string` or `number` earns a type of its own.
 

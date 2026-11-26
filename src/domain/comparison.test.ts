@@ -1,5 +1,6 @@
 import { makeRepoInfo, makeRepoResult } from "@shared/tests";
 import { describe, expect, it } from "vitest";
+import { toRepositoryFullName } from "./brands";
 import { compareStars, createSnapshot, rankByStars, topRepositories } from "./comparison";
 import type { Snapshot } from "./types";
 
@@ -21,8 +22,8 @@ describe("compareStars", () => {
 			timestamp: "2026-01-01T00:00:00Z",
 			totalStars: 10,
 			repos: [
-				{ fullName: "user/repo-a", name: "repo-a", owner: "user", stars: 10 },
-				{ fullName: "user/repo-a", name: "repo-a", owner: "user", stars: 40 },
+				{ fullName: toRepositoryFullName("user/repo-a"), name: "repo-a", owner: "user", stars: 10 },
+				{ fullName: toRepositoryFullName("user/repo-a"), name: "repo-a", owner: "user", stars: 40 },
 			],
 		};
 
@@ -42,8 +43,8 @@ describe("compareStars", () => {
 			timestamp: "2026-01-01T00:00:00Z",
 			totalStars: 30,
 			repos: [
-				{ fullName: "user/repo-a", name: "repo-a", owner: "user", stars: 10 },
-				{ fullName: "user/repo-b", name: "repo-b", owner: "user", stars: 20 },
+				{ fullName: toRepositoryFullName("user/repo-a"), name: "repo-a", owner: "user", stars: 10 },
+				{ fullName: toRepositoryFullName("user/repo-b"), name: "repo-b", owner: "user", stars: 20 },
 			],
 		};
 
@@ -69,8 +70,8 @@ describe("compareStars", () => {
 			timestamp: "2026-01-01T00:00:00Z",
 			totalStars: 30,
 			repos: [
-				{ fullName: "user/repo-a", name: "repo-a", owner: "user", stars: 10 },
-				{ fullName: "user/repo-b", name: "repo-b", owner: "user", stars: 20 },
+				{ fullName: toRepositoryFullName("user/repo-a"), name: "repo-a", owner: "user", stars: 10 },
+				{ fullName: toRepositoryFullName("user/repo-b"), name: "repo-b", owner: "user", stars: 20 },
 			],
 		};
 
@@ -88,8 +89,8 @@ describe("compareStars", () => {
 			timestamp: "2026-01-01T00:00:00Z",
 			totalStars: 30,
 			repos: [
-				{ fullName: "user/repo-a", name: "repo-a", owner: "user", stars: 10 },
-				{ fullName: "user/repo-b", name: "repo-b", owner: "user", stars: 20 },
+				{ fullName: toRepositoryFullName("user/repo-a"), name: "repo-a", owner: "user", stars: 10 },
+				{ fullName: toRepositoryFullName("user/repo-b"), name: "repo-b", owner: "user", stars: 20 },
 			],
 		};
 
@@ -110,8 +111,8 @@ describe("compareStars", () => {
 			timestamp: "2026-01-01T00:00:00Z",
 			totalStars: 130,
 			repos: [
-				{ fullName: "user/old-name", name: "old-name", owner: "user", stars: 100 },
-				{ fullName: "user/keep", name: "keep", owner: "user", stars: 30 },
+				{ fullName: toRepositoryFullName("user/old-name"), name: "old-name", owner: "user", stars: 100 },
+				{ fullName: toRepositoryFullName("user/keep"), name: "keep", owner: "user", stars: 30 },
 			],
 		};
 
@@ -134,8 +135,8 @@ describe("compareStars", () => {
 			timestamp: "2026-01-01T00:00:00Z",
 			totalStars: 10,
 			repos: [
-				{ fullName: "user/repo-a", name: "repo-a", owner: "user", stars: 10 },
-				{ fullName: "user/empty", name: "empty", owner: "user", stars: 0 },
+				{ fullName: toRepositoryFullName("user/repo-a"), name: "repo-a", owner: "user", stars: 10 },
+				{ fullName: toRepositoryFullName("user/empty"), name: "empty", owner: "user", stars: 0 },
 			],
 		};
 
@@ -155,7 +156,7 @@ describe("compareStars", () => {
 		const baselineSnapshot: Snapshot = {
 			timestamp: "2026-01-01T00:00:00Z",
 			totalStars: 10,
-			repos: [{ fullName: "user/repo-a", name: "repo-a", owner: "user", stars: 10 }],
+			repos: [{ fullName: toRepositoryFullName("user/repo-a"), name: "repo-a", owner: "user", stars: 10 }],
 		};
 
 		const result = compareStars({ currentRepos: repos, baselineSnapshot });
@@ -171,7 +172,7 @@ describe("compareStars", () => {
 		const baselineSnapshot: Snapshot = {
 			timestamp: "2026-01-01T00:00:00Z",
 			totalStars: 10,
-			repos: [{ fullName: "user/repo-a", name: "repo-a", owner: "user", stars: 10 }],
+			repos: [{ fullName: toRepositoryFullName("user/repo-a"), name: "repo-a", owner: "user", stars: 10 }],
 		};
 
 		const result = compareStars({ currentRepos: repos, baselineSnapshot });

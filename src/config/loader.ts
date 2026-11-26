@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as core from "@actions/core";
+import { type DataBranchName, isDataBranchName } from "@domain/brands";
 import { CompareAgainst, NotificationMode } from "@domain/types";
 import { LOCALES } from "@i18n";
 import { errorMessage } from "@shared/errors";
@@ -32,33 +33,9 @@ const FILE_CONFIG_KEYS = Object.keys(DEFAULTS).filter((key): key is FileConfigKe
 
 export const DEFAULT_CONFIG_PATH = "star-tracker.yml";
 
-const DATA_BRANCH_FORBIDDEN_PATTERN = /[\s~^:?*[\\]/;
-const DATA_BRANCH_FORBIDDEN_SEQUENCES = ["..", "//", "/.", "@{"];
-const ASCII_CONTROL_MAX = 31;
-const ASCII_DELETE = 127;
 const UPPERCASE_LETTER_PATTERN = /[A-Z]/g;
 
-function hasControlCharacter(value: string): boolean {
-	return [...value].some((char) => {
-		const code = char.codePointAt(0) ?? 0;
-
-		return code <= ASCII_CONTROL_MAX || code === ASCII_DELETE;
-	});
-}
-
-function isValidDataBranch(dataBranch: string): boolean {
-	return (
-		dataBranch !== "" &&
-		dataBranch !== "@" &&
-		!DATA_BRANCH_FORBIDDEN_PATTERN.test(dataBranch) &&
-		!hasControlCharacter(dataBranch) &&
-		!DATA_BRANCH_FORBIDDEN_SEQUENCES.some((sequence) => dataBranch.includes(sequence)) &&
-		!["-", ".", "/"].some((prefix) => dataBranch.startsWith(prefix)) &&
-		!["/", ".", ".lock"].some((suffix) => dataBranch.endsWith(suffix))
-	);
-}
-
-const DataBranchSchema = z.string().check(z.refine(isValidDataBranch));
+const DataBranchSchema = z.pipe(z.string(), z.custom<DataBranchName>(isDataBranchName));
 
 const VisibilitySchema = z.enum(Object.values(Visibility));
 
@@ -272,9 +249,11 @@ function resolveVisibility(fileConfig: FileConfig): Visibility {
 	return raw;
 }
 
-function resolveDataBranch(fileConfig: FileConfig): string {
+function resolveDataBranch(fileConfig: FileConfig): DataBranchName {
 	const raw = core.getInput("data-branch") || fileConfig.dataBranch || DEFAULTS.dataBranch;
-	if (z.validate(DataBranchSchema, raw)) return raw;
+	const parsed = DataBranchSchema.safeParse(raw);
+
+	if (parsed.success) return parsed.data;
 
 	if (typeof raw !== "string") {
 		throw new Error(

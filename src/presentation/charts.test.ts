@@ -1,5 +1,6 @@
 import type { Config } from "@config/types";
 import { ChartTheme } from "@config/types";
+import { type RepositoryFullName, toRepositoryFullName } from "@domain/brands";
 import type { ForecastData } from "@domain/forecast";
 import { ForecastMethod, ForecastSource } from "@domain/forecast";
 import type { RepoStargazers } from "@domain/stargazers";
@@ -12,8 +13,8 @@ import { buildChartFiles, resolveChartHistories } from "./charts";
 const NOW = new Date("2026-03-01T00:00:00Z");
 
 const REPO_TOTALS: SnapshotRepo[] = [
-	{ fullName: "user/repo-a", name: "repo-a", owner: "user", stars: 60 },
-	{ fullName: "user/repo-b", name: "repo-b", owner: "user", stars: 40 },
+	{ fullName: toRepositoryFullName("user/repo-a"), name: "repo-a", owner: "user", stars: 60 },
+	{ fullName: toRepositoryFullName("user/repo-b"), name: "repo-b", owner: "user", stars: 40 },
 ];
 
 const HISTORY = makeMultiRepoHistory({
@@ -55,7 +56,7 @@ function histories({
 
 interface BuildParams extends HistoriesParams {
 	forecastData?: ForecastData | null;
-	topRepoNames?: string[];
+	topRepoNames?: RepositoryFullName[];
 	chartHistories?: ChartHistories;
 }
 
@@ -66,7 +67,7 @@ function build({ forecastData = null, topRepoNames, chartHistories, ...rest }: B
 		config,
 		chartHistories: chartHistories ?? histories({ ...rest, config }),
 		forecastData,
-		topRepoNames: topRepoNames ?? ["user/repo-a", "user/repo-b"],
+		topRepoNames: topRepoNames ?? [toRepositoryFullName("user/repo-a"), toRepositoryFullName("user/repo-b")],
 	});
 }
 
@@ -106,11 +107,11 @@ describe("buildChartFiles", () => {
 	it("renders a per-repo forecast chart only for a repository fitted to its own history", () => {
 		const forecastWith = (source: ForecastSource): ForecastData => ({
 			...FORECAST,
-			repos: [{ repoFullName: "user/repo-a", source, forecasts: FORECAST.aggregate.forecasts }],
+			repos: [{ repoFullName: toRepositoryFullName("user/repo-a"), source, forecasts: FORECAST.aggregate.forecasts }],
 		});
 		const repoStargazers = [
 			{
-				repoFullName: "user/repo-a",
+				repoFullName: toRepositoryFullName("user/repo-a"),
 				stargazers: makeStargazerSeries({ count: 60, startMs: Date.UTC(2026, 0, 1), stepDays: 1 }),
 			},
 		];
@@ -154,10 +155,10 @@ describe("buildChartFiles", () => {
 		const perRepoSvg = (files: { filename: string; svg: string }[]): string | undefined =>
 			files.find((file) => file.filename === "user-repo-a.svg")?.svg;
 		const reconstructed = build({
-			topRepoNames: ["user/repo-a"],
+			topRepoNames: [toRepositoryFullName("user/repo-a")],
 			repoStargazers: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					stargazers: makeStargazerSeries({
 						count: 60,
 						startMs: Date.UTC(2026, 0, 1),
@@ -166,9 +167,9 @@ describe("buildChartFiles", () => {
 				},
 			],
 		});
-		const fallback = build({ topRepoNames: ["user/repo-a"], repoStargazers: [] });
+		const fallback = build({ topRepoNames: [toRepositoryFullName("user/repo-a")], repoStargazers: [] });
 		const fromStored = build({
-			topRepoNames: ["user/repo-a"],
+			topRepoNames: [toRepositoryFullName("user/repo-a")],
 			chartHistories: { aggregate: HISTORY, forRepo: () => HISTORY, reconstructedForRepo: () => null },
 		});
 
@@ -179,11 +180,11 @@ describe("buildChartFiles", () => {
 
 	it("skips a top repository that is absent from the repo totals", () => {
 		const files = build({
-			topRepoNames: ["user/ghost"],
+			topRepoNames: [toRepositoryFullName("user/ghost")],
 			storedHistory: { snapshots: [] },
 			repoStargazers: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					stargazers: makeStargazerSeries({ count: 60, startMs: Date.UTC(2026, 0, 1), stepDays: 1 }),
 				},
 			],
@@ -204,7 +205,7 @@ describe("resolveChartHistories", () => {
 			storedHistory: stored,
 			repoStargazers: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					stargazers: makeStargazerSeries({
 						count: 60,
 						startMs: Date.UTC(2026, 0, 1),
@@ -228,18 +229,18 @@ describe("resolveChartHistories", () => {
 			storedHistory: stored,
 			repoStargazers: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					stargazers: makeStargazerSeries({ count: 60, startMs: Date.UTC(2026, 0, 1), stepDays: 1 }),
 				},
 			],
 		});
 
 		expect(resolved.aggregate).toBe(stored);
-		expect(resolved.reconstructedForRepo("user/repo-a")).toBeNull();
+		expect(resolved.reconstructedForRepo(toRepositoryFullName("user/repo-a"))).toBeNull();
 	});
 
 	it("falls back for a repository that is not in the tracked set", () => {
-		expect(histories({ storedHistory: stored }).forRepo("user/ghost")).toBe(stored);
+		expect(histories({ storedHistory: stored }).forRepo(toRepositoryFullName("user/ghost"))).toBe(stored);
 	});
 
 	it("reconstructs each repository once, however many consumers ask for it", () => {
@@ -247,39 +248,39 @@ describe("resolveChartHistories", () => {
 			storedHistory: stored,
 			repoStargazers: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					stargazers: makeStargazerSeries({ count: 60, startMs: Date.UTC(2026, 0, 1), stepDays: 1 }),
 				},
 			],
 		});
 
-		const first = resolved.reconstructedForRepo("user/repo-a");
+		const first = resolved.reconstructedForRepo(toRepositoryFullName("user/repo-a"));
 
 		expect(first).not.toBeNull();
-		expect(resolved.reconstructedForRepo("user/repo-a")).toBe(first);
-		expect(resolved.forRepo("user/repo-a")).toBe(first);
-		expect(resolved.reconstructedForRepo("user/ghost")).toBeNull();
-		expect(resolved.reconstructedForRepo("user/ghost")).toBeNull();
+		expect(resolved.reconstructedForRepo(toRepositoryFullName("user/repo-a"))).toBe(first);
+		expect(resolved.forRepo(toRepositoryFullName("user/repo-a"))).toBe(first);
+		expect(resolved.reconstructedForRepo(toRepositoryFullName("user/ghost"))).toBeNull();
+		expect(resolved.reconstructedForRepo(toRepositoryFullName("user/ghost"))).toBeNull();
 	});
 
 	it("starts a young repository's History at its own first Star, not at the aggregate's", () => {
 		const resolved = histories({
 			repos: [
-				{ fullName: "u/old", name: "old", owner: "u", stars: 100 },
-				{ fullName: "u/new", name: "new", owner: "u", stars: 30 },
+				{ fullName: toRepositoryFullName("u/old"), name: "old", owner: "u", stars: 100 },
+				{ fullName: toRepositoryFullName("u/new"), name: "new", owner: "u", stars: 30 },
 			],
 			repoStargazers: [
 				{
-					repoFullName: "u/old",
+					repoFullName: toRepositoryFullName("u/old"),
 					stargazers: makeStargazerSeries({ count: 100, startMs: Date.UTC(2025, 0, 1), stepDays: 1 }),
 				},
 				{
-					repoFullName: "u/new",
+					repoFullName: toRepositoryFullName("u/new"),
 					stargazers: makeStargazerSeries({ count: 30, startMs: Date.UTC(2026, 1, 10), stepDays: 0.5 }),
 				},
 			],
 		});
-		const own = resolved.forRepo("u/new").snapshots;
+		const own = resolved.forRepo(toRepositoryFullName("u/new")).snapshots;
 
 		expect(own[0].timestamp.startsWith("2026-02")).toBe(true);
 		expect(own[0].totalStars).toBeGreaterThan(0);
@@ -291,7 +292,7 @@ describe("resolveChartHistories", () => {
 		const resolved = histories({
 			repoStargazers: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					stargazers: makeStargazerSeries({
 						count: 60,
 						startMs: Date.UTC(2026, 0, 1),
@@ -300,7 +301,7 @@ describe("resolveChartHistories", () => {
 				},
 			],
 		});
-		const perRepo = resolved.forRepo("user/repo-a");
+		const perRepo = resolved.forRepo(toRepositoryFullName("user/repo-a"));
 
 		expect(perRepo.snapshots.at(-1)?.timestamp).toBe(NOW.toISOString());
 		expect(resolved.aggregate.snapshots.at(-1)?.timestamp).toBe(NOW.toISOString());
@@ -311,7 +312,7 @@ describe("reconstructedForRepo", () => {
 	it("returns null rather than the Stored History when a repo has no reachable dates", () => {
 		const resolved = histories({ repoStargazers: [] });
 
-		expect(resolved.reconstructedForRepo("user/repo-a")).toBeNull();
-		expect(resolved.forRepo("user/repo-a")).toBe(HISTORY);
+		expect(resolved.reconstructedForRepo(toRepositoryFullName("user/repo-a"))).toBeNull();
+		expect(resolved.forRepo(toRepositoryFullName("user/repo-a"))).toBe(HISTORY);
 	});
 });

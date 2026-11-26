@@ -97,13 +97,13 @@ what makes the counter keep growing across quiet runs.
 
 The things that make a run stop rather than continue on a guess:
 
-| If `stars-data.json`                                                                                                                              | The run                                                                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| is not valid JSON                                                                                                                                 | fails, naming the parse error, and asks you to fix or delete the file on the data branch                                                           |
-| is valid JSON but not an object (`null`, an array, a number, a string)                                                                            | fails rather than reading it as an empty history and pushing over your record                                                                      |
-| declares a `version` higher than this action writes                                                                                               | fails and asks you to upgrade the action, or to point `data-branch` at a branch this version wrote                                                 |
-| is an object whose `snapshots` key is present but not an array                                                                                    | fails rather than reading it as an empty history                                                                                                   |
-| holds a snapshot, a repository entry or a `starsAtLastNotification` of the wrong shape (a missing `repos` list, a star count written as a string) | fails and names where, for example `snapshots[3].repos[0].stars (expected number, found "7")`, rather than comparing against a baseline it misread |
+| If `stars-data.json`                                                                                                                                                                                          | The run                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| is not valid JSON                                                                                                                                                                                             | fails, naming the parse error, and asks you to fix or delete the file on the data branch                                                           |
+| is valid JSON but not an object (`null`, an array, a number, a string)                                                                                                                                        | fails rather than reading it as an empty history and pushing over your record                                                                      |
+| declares a `version` higher than this action writes                                                                                                                                                           | fails and asks you to upgrade the action, or to point `data-branch` at a branch this version wrote                                                 |
+| is an object whose `snapshots` key is present but not an array                                                                                                                                                | fails rather than reading it as an empty history                                                                                                   |
+| holds a snapshot, a repository entry or a `starsAtLastNotification` of the wrong shape (a missing `repos` list, a star count written as a string, a `fullName` that is not an owner and a name joined by `/`) | fails and names where, for example `snapshots[3].repos[0].stars (expected number, found "7")`, rather than comparing against a baseline it misread |
 
 An **absent** `version` is fine and always will be: every data branch predating the field has none, so it is
 read as version 1. An **absent** `snapshots` key is the one tolerated case, because that is what a first run
@@ -186,7 +186,7 @@ than refuses:
 
 - **Bytes that are not JSON fail the run**, with the same `... is not valid JSON` message `stars-data.json` gets.
 - **JSON that is not an object is read as empty**, silently, so every repository falls into the first row above.
-- **An entry that is not a list of logins is dropped**, silently, and its siblings survive.
+- **An entry that is not a list of logins, or whose key is not an owner and a repository name joined by `/`, is dropped**, silently, and its siblings survive.
 
 The file is only read and written with `track-stargazers` on.
 

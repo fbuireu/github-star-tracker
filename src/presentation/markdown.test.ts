@@ -1,4 +1,5 @@
 import type { Config } from "@config/types";
+import { toRepositoryFullName } from "@domain/brands";
 import type { ForecastData } from "@domain/forecast";
 import { ForecastMethod, ForecastSource } from "@domain/forecast";
 import type { StargazerDiffResult } from "@domain/stargazers";
@@ -186,7 +187,7 @@ describe("generateMarkdownReport", () => {
 		const results = makeComparisonResults();
 		results.repos.push({
 			name: "old-repo",
-			fullName: "user/old-repo",
+			fullName: toRepositoryFullName("user/old-repo"),
 			owner: "user",
 			current: 0,
 			previous: 5,
@@ -300,7 +301,7 @@ describe("generateMarkdownReport", () => {
 		const stargazerDiff: StargazerDiffResult = {
 			entries: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					newStargazers: [
 						{
 							login: "alice",
@@ -327,7 +328,7 @@ describe("generateMarkdownReport", () => {
 		const stargazerDiff: StargazerDiffResult = {
 			entries: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					newStargazers: [
 						{
 							login: "alice",
@@ -370,7 +371,7 @@ describe("generateMarkdownReport", () => {
 		const stargazerDiff: StargazerDiffResult = {
 			entries: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					newStargazers: [
 						{
 							login: "alice",
@@ -382,7 +383,7 @@ describe("generateMarkdownReport", () => {
 				},
 			],
 			totalNew: 1,
-			sampledRepos: ["user/huge"],
+			sampledRepos: [toRepositoryFullName("user/huge")],
 		};
 
 		const report = renderMarkdown({ stargazerDiff });
@@ -394,7 +395,7 @@ describe("generateMarkdownReport", () => {
 		const stargazerDiff: StargazerDiffResult = {
 			entries: [],
 			totalNew: 0,
-			sampledRepos: ["user/huge", "user/big"],
+			sampledRepos: [toRepositoryFullName("user/huge"), toRepositoryFullName("user/big")],
 		};
 
 		const report = renderMarkdown({ stargazerDiff });
@@ -429,7 +430,7 @@ describe("generateMarkdownReport", () => {
 			},
 			repos: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					source: ForecastSource.OWN,
 					forecasts: [
 						{
@@ -480,7 +481,7 @@ describe("generateMarkdownReport", () => {
 			},
 			repos: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					source: ForecastSource.OWN,
 					forecasts: [{ method: ForecastMethod.LINEAR_REGRESSION, points: [{ weekOffset: 1, predicted: 17 }] }],
 				},
@@ -506,7 +507,7 @@ describe("generateMarkdownReport", () => {
 	});
 
 	it("escapes every GitHub-sourced string it prints", () => {
-		const fullName = "user/repo<b>";
+		const fullName = toRepositoryFullName("user/repo<b>");
 		const forecasts = [{ method: ForecastMethod.LINEAR_REGRESSION, points: [{ weekOffset: 1, predicted: 20 }] }];
 
 		const report = renderMarkdown({

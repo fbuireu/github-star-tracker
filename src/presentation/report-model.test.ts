@@ -1,4 +1,5 @@
 import type { Config } from "@config/types";
+import { toRepositoryFullName } from "@domain/brands";
 import { FORECAST_WEEKS } from "@domain/constants";
 import type { ForecastData } from "@domain/forecast";
 import { ForecastMethod, ForecastSource } from "@domain/forecast";
@@ -149,7 +150,7 @@ describe("buildReportModel", () => {
 
 	describe("Stargazers", () => {
 		const entry = {
-			repoFullName: "user/repo-a",
+			repoFullName: toRepositoryFullName("user/repo-a"),
 			newStargazers: [{ login: "ada", avatarUrl: "", profileUrl: "", starredAt: "2026-01-02T00:00:00Z" }],
 		};
 
@@ -175,7 +176,7 @@ describe("buildReportModel", () => {
 
 		it("carries the Sampled Repositories through", () => {
 			const model = modelOf({
-				stargazerDiff: { entries: [], totalNew: 0, sampledRepos: ["user/huge"] },
+				stargazerDiff: { entries: [], totalNew: 0, sampledRepos: [toRepositoryFullName("user/huge")] },
 			});
 
 			expect(model.stargazers?.sampledRepos).toEqual(["user/huge"]);
@@ -231,7 +232,7 @@ describe("buildReportModel", () => {
 			...forecastData,
 			repos: [
 				{
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 					source: ForecastSource.OWN,
 					forecasts: forecastData.aggregate.forecasts,
 				},

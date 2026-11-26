@@ -1,4 +1,5 @@
 import { ChartRange } from "@config/types";
+import { toRepositoryFullName } from "@domain/brands";
 import { STAR_MILESTONES } from "@domain/constants";
 import type { ForecastData } from "@domain/forecast";
 import { ForecastMethod, ForecastSource } from "@domain/forecast";
@@ -45,7 +46,7 @@ const ownForecast: ForecastData = {
 	...forecastData,
 	repos: [
 		{
-			repoFullName: "user/repo-a",
+			repoFullName: toRepositoryFullName("user/repo-a"),
 			source: ForecastSource.OWN,
 			forecasts: forecastData.aggregate.forecasts,
 		},
@@ -137,10 +138,15 @@ describe("buildChartSpec", () => {
 	describe("too little history", () => {
 		const requests: ChartRequest[] = [
 			starHistory({ history: singleSnapshot }),
-			{ kind: ChartKind.PER_REPO, history: singleSnapshot, repoFullName: "user/repo-a" },
-			{ kind: ChartKind.COMPARISON, history: singleSnapshot, repoNames: ["user/repo-a"] },
+			{ kind: ChartKind.PER_REPO, history: singleSnapshot, repoFullName: toRepositoryFullName("user/repo-a") },
+			{ kind: ChartKind.COMPARISON, history: singleSnapshot, repoNames: [toRepositoryFullName("user/repo-a")] },
 			{ kind: ChartKind.FORECAST, history: singleSnapshot, forecastData },
-			{ kind: ChartKind.PER_REPO_FORECAST, history: singleSnapshot, forecastData, repoFullName: "user/repo-a" },
+			{
+				kind: ChartKind.PER_REPO_FORECAST,
+				history: singleSnapshot,
+				forecastData,
+				repoFullName: toRepositoryFullName("user/repo-a"),
+			},
 		];
 
 		it("returns null for every kind below 2 snapshots", () => {
@@ -176,10 +182,10 @@ describe("buildChartSpec", () => {
 			const titles = [
 				specOf({ request: starHistory({ history }) }).title,
 				specOf({
-					request: { kind: ChartKind.PER_REPO, history: multiRepo, repoFullName: "user/repo-a" },
+					request: { kind: ChartKind.PER_REPO, history: multiRepo, repoFullName: toRepositoryFullName("user/repo-a") },
 				}).title,
 				specOf({
-					request: { kind: ChartKind.COMPARISON, history: multiRepo, repoNames: ["user/repo-a"] },
+					request: { kind: ChartKind.COMPARISON, history: multiRepo, repoNames: [toRepositoryFullName("user/repo-a")] },
 				}).title,
 				specOf({ request: { kind: ChartKind.FORECAST, history, forecastData } }).title,
 				specOf({
@@ -187,7 +193,7 @@ describe("buildChartSpec", () => {
 						kind: ChartKind.PER_REPO_FORECAST,
 						history: multiRepo,
 						forecastData: ownForecast,
-						repoFullName: "user/repo-a",
+						repoFullName: toRepositoryFullName("user/repo-a"),
 					},
 				}).title,
 			];
@@ -233,7 +239,7 @@ describe("buildChartSpec", () => {
 			({ locale, perRepo, perRepoForecast, stars }) => {
 				const history = makeHistory({ starCounts: [10, 20, 30] });
 				const perRepoSpec = specOf({
-					request: { kind: ChartKind.PER_REPO, history: multiRepo, repoFullName: "user/repo-a" },
+					request: { kind: ChartKind.PER_REPO, history: multiRepo, repoFullName: toRepositoryFullName("user/repo-a") },
 					locale,
 				});
 				const perRepoForecastSpec = specOf({
@@ -241,7 +247,7 @@ describe("buildChartSpec", () => {
 						kind: ChartKind.PER_REPO_FORECAST,
 						history: multiRepo,
 						forecastData: ownForecast,
-						repoFullName: "user/repo-a",
+						repoFullName: toRepositoryFullName("user/repo-a"),
 					},
 					locale,
 				});
@@ -355,7 +361,7 @@ describe("buildChartSpec", () => {
 	describe("per repo", () => {
 		it("reads the repository out of every snapshot and carries no milestones", () => {
 			const spec = specOf({
-				request: { kind: ChartKind.PER_REPO, history: multiRepo, repoFullName: "user/repo-b" },
+				request: { kind: ChartKind.PER_REPO, history: multiRepo, repoFullName: toRepositoryFullName("user/repo-b") },
 			});
 
 			expect(spec.series).toHaveLength(1);
@@ -366,7 +372,12 @@ describe("buildChartSpec", () => {
 
 		it("honours an explicit line colour", () => {
 			const spec = specOf({
-				request: { kind: ChartKind.PER_REPO, history: multiRepo, repoFullName: "user/repo-a", lineColor: "#6f42c1" },
+				request: {
+					kind: ChartKind.PER_REPO,
+					history: multiRepo,
+					repoFullName: toRepositoryFullName("user/repo-a"),
+					lineColor: "#6f42c1",
+				},
 			});
 
 			expect(spec.series[0].color).toBe("#6f42c1");
@@ -374,7 +385,7 @@ describe("buildChartSpec", () => {
 
 		it("yields a flat zero series for a repository absent from every snapshot", () => {
 			const spec = specOf({
-				request: { kind: ChartKind.PER_REPO, history: multiRepo, repoFullName: "user/ghost" },
+				request: { kind: ChartKind.PER_REPO, history: multiRepo, repoFullName: toRepositoryFullName("user/ghost") },
 			});
 
 			expect(spec.series[0].data).toEqual([0, 0, 0]);
@@ -387,7 +398,7 @@ describe("buildChartSpec", () => {
 				request: {
 					kind: ChartKind.COMPARISON,
 					history: multiRepo,
-					repoNames: ["user/repo-a", "user/repo-b"],
+					repoNames: [toRepositoryFullName("user/repo-a"), toRepositoryFullName("user/repo-b")],
 				},
 			});
 			const mixedOwners = specOf({
@@ -399,7 +410,7 @@ describe("buildChartSpec", () => {
 							{ "alice/repo-a": 15, "bob/repo-b": 25 },
 						],
 					}),
-					repoNames: ["alice/repo-a", "bob/repo-b"],
+					repoNames: [toRepositoryFullName("alice/repo-a"), toRepositoryFullName("bob/repo-b")],
 				},
 			});
 
@@ -409,7 +420,11 @@ describe("buildChartSpec", () => {
 
 		it("plots each repository's own series", () => {
 			const spec = specOf({
-				request: { kind: ChartKind.COMPARISON, history: multiRepo, repoNames: ["user/repo-a", "user/repo-b"] },
+				request: {
+					kind: ChartKind.COMPARISON,
+					history: multiRepo,
+					repoNames: [toRepositoryFullName("user/repo-a"), toRepositoryFullName("user/repo-b")],
+				},
 			});
 
 			expect(spec.series.map((series) => series.data)).toEqual([
@@ -419,7 +434,7 @@ describe("buildChartSpec", () => {
 		});
 
 		it("caps the set at ten and assigns colours by position", () => {
-			const repoNames = Array.from({ length: 12 }, (_, index) => `user/repo-${index}`);
+			const repoNames = Array.from({ length: 12 }, (_, index) => toRepositoryFullName(`user/repo-${index}`));
 			const spec = specOf({
 				request: { kind: ChartKind.COMPARISON, history: multiRepo, repoNames },
 			});
@@ -431,7 +446,7 @@ describe("buildChartSpec", () => {
 		});
 
 		it("draws the first series solid and gives every later one a dash of its own, none of them a forecast or trend dash", () => {
-			const repoNames = Array.from({ length: 12 }, (_, index) => `user/repo-${index}`);
+			const repoNames = Array.from({ length: 12 }, (_, index) => toRepositoryFullName(`user/repo-${index}`));
 			const dashes = specOf({
 				request: { kind: ChartKind.COMPARISON, history: multiRepo, repoNames },
 			}).series.map((series) => series.dash);
@@ -448,14 +463,18 @@ describe("buildChartSpec", () => {
 		const history = makeHistory({ starCounts: [100, 120, 150] });
 		const requests: Record<string, ChartRequest> = {
 			starHistory: starHistory({ history }),
-			perRepo: { kind: ChartKind.PER_REPO, history: multiRepo, repoFullName: "user/repo-a" },
-			comparison: { kind: ChartKind.COMPARISON, history: multiRepo, repoNames: ["user/repo-a", "user/repo-b"] },
+			perRepo: { kind: ChartKind.PER_REPO, history: multiRepo, repoFullName: toRepositoryFullName("user/repo-a") },
+			comparison: {
+				kind: ChartKind.COMPARISON,
+				history: multiRepo,
+				repoNames: [toRepositoryFullName("user/repo-a"), toRepositoryFullName("user/repo-b")],
+			},
 			forecast: { kind: ChartKind.FORECAST, history, forecastData },
 			perRepoForecast: {
 				kind: ChartKind.PER_REPO_FORECAST,
 				history: multiRepo,
 				forecastData: ownForecast,
-				repoFullName: "user/repo-a",
+				repoFullName: toRepositoryFullName("user/repo-a"),
 			},
 		};
 		const descriptionOf = ({ name, locale = "en" }: DescriptionOfParams): string =>
@@ -580,7 +599,7 @@ describe("buildChartSpec", () => {
 						kind: ChartKind.PER_REPO_FORECAST,
 						history: multiRepo,
 						forecastData: ownForecast,
-						repoFullName: "user/repo-a",
+						repoFullName: toRepositoryFullName("user/repo-a"),
 						lineColor: "#6f42c1",
 					},
 				}),
@@ -604,7 +623,7 @@ describe("buildChartSpec", () => {
 				...forecastData,
 				repos: [
 					{
-						repoFullName: "user/repo-a",
+						repoFullName: toRepositoryFullName("user/repo-a"),
 						source: ForecastSource.OWN,
 						forecasts: [
 							{
@@ -631,7 +650,7 @@ describe("buildChartSpec", () => {
 					kind: ChartKind.PER_REPO_FORECAST,
 					history: multiRepo,
 					forecastData: perRepo,
-					repoFullName: "user/repo-a",
+					repoFullName: toRepositoryFullName("user/repo-a"),
 				},
 			});
 
@@ -643,7 +662,12 @@ describe("buildChartSpec", () => {
 
 		it("returns null for a repository the forecast does not cover", () => {
 			const spec = buildChartSpec({
-				request: { kind: ChartKind.PER_REPO_FORECAST, history: multiRepo, forecastData, repoFullName: "user/ghost" },
+				request: {
+					kind: ChartKind.PER_REPO_FORECAST,
+					history: multiRepo,
+					forecastData,
+					repoFullName: toRepositoryFullName("user/ghost"),
+				},
 				locale: "en",
 				palette: LIGHT_PALETTE,
 				axisLabels: AxisLabels.DATES,

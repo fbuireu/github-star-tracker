@@ -1,4 +1,5 @@
 import { type ChartCurve, type ChartRange, ChartTheme, type Config } from "@config/types";
+import type { RepositoryFullName } from "@domain/brands";
 import { rankByStars } from "@domain/comparison";
 import { FORECAST_WEEKS } from "@domain/constants";
 import { type ForecastData, ForecastMethod } from "@domain/forecast";
@@ -100,15 +101,15 @@ export function prepareReportData({
 	};
 }
 
-function perRepoFileStem(repoFullName: string): string {
+function perRepoFileStem(repoFullName: RepositoryFullName): string {
 	return repoFullName.replace("/", "-");
 }
 
-export function perRepoChartFile(repoFullName: string): string {
+export function perRepoChartFile(repoFullName: RepositoryFullName): string {
 	return `${perRepoFileStem(repoFullName)}.svg`;
 }
 
-export function perRepoForecastChartFile(repoFullName: string): string {
+export function perRepoForecastChartFile(repoFullName: RepositoryFullName): string {
 	return `forecast-${perRepoFileStem(repoFullName)}.svg`;
 }
 

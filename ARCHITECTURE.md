@@ -43,13 +43,16 @@ flowchart TD
     app --> err["@shared/errors<br/>errorMessage, describeIssue"]
     cfg --> err
     infra --> err
+    infra --> sch["@shared/schemas<br/>RepositoryFullNameSchema"]
+    sch -->|brand guard| dom
 
     test["@shared/tests<br/>imported from *.test.ts only"] -.-> cfg
     test -.-> dom
+    test -.->|brand constructors| dom
 
     classDef pure stroke:#dfb317,stroke-width:3px
     classDef shell stroke:#d73a49,stroke-width:3px
-    class dom,pres,i18n,test,err pure
+    class dom,pres,i18n,test,err,sch pure
     class idx,app,cfg,infra shell
 ```
 
@@ -66,12 +69,12 @@ that reaches the network, not the only one that performs I/O.
 | `src/` entry | - | `index.ts` calls `trackStars()` at module load, un-awaited | `@application` | anything else |
 | application | `@application/*` | Sequencing the single use case; composition root for Octokit | config, domain, i18n, infrastructure, presentation, shared, `@actions/*`, `@octokit/plugin-retry`, `zod/mini` | nothing; it is the top |
 | assets | `@assets/*` | Not a layer: the star mark the README embeds, no code | nothing; it imports nothing and nothing imports it | - |
-| config | `@config/*` | Action inputs + `star-tracker.yml` -> a fully-populated `Config` | `@domain/types`, `@i18n`, `@shared/errors`, `@actions/core`, `js-yaml`, `zod/mini`, `node:fs/path` | application, infrastructure, presentation |
-| domain | `@domain/*` | Pure business core: the Tracked Set, comparison, snapshots, forecast, velocity, stargazer diffing and sampling, star-history reconstruction, formatting | `@i18n` only | everything else, incl. `@actions/*`, octokit, `node:fs` |
+| config | `@config/*` | Action inputs + `star-tracker.yml` -> a fully-populated `Config` | `@domain/types`, `@domain/brands`, `@i18n`, `@shared/errors`, `@actions/core`, `js-yaml`, `zod/mini`, `node:fs/path` | application, infrastructure, presentation |
+| domain | `@domain/*` | Pure business core: the Tracked Set, comparison, snapshots, forecast, velocity, stargazer diffing and sampling, star-history reconstruction, formatting, the `RepositoryFullName` and `DataBranchName` brands | `@i18n` only | everything else, incl. `@actions/*`, octokit, `node:fs` |
 | i18n | `@i18n` | Translation bundles, `getTranslations`, `interpolate` | nothing (true leaf) | everything |
-| infrastructure | `@infrastructure/*` | The Run's outbound side effects: octokit REST, the `git` CLI, the files the Run writes, nodemailer | config, domain (types, constants, and the pure deciders in `tracked-set` / `sampling`), i18n, `@shared/errors`, `node:*`, `@actions/*`, `nodemailer`, `zod/mini` | application, presentation |
+| infrastructure | `@infrastructure/*` | The Run's outbound side effects: octokit REST, the `git` CLI, the files the Run writes, nodemailer | config, domain (types, constants, brands, and the pure deciders in `tracked-set` / `sampling`), i18n, `@shared/errors`, `node:*`, `@actions/*`, `nodemailer`, `zod/mini` | application, presentation |
 | presentation | `@presentation/*` | Pure rendering: data in, string out (markdown/HTML/SVG/CSV/badge) | `@config/types`, domain, i18n | infrastructure, `@actions/*`, `node:fs`, any network |
-| shared | `@shared/*` | Cross-cutting non-layer code: `errors.ts`, plus the `shared/tests` fixture factories | `@config/defaults` (value import), `@config/types` and `@domain/*` (type-only), `zod/mini` | application, infrastructure, presentation |
+| shared | `@shared/*` | Cross-cutting non-layer code: `errors.ts`, `schemas.ts`, plus the `shared/tests` fixture factories | `@config/defaults` and `@domain/brands` (value imports), `@config/types` and the rest of `@domain/*` (type-only), `zod/mini` | application, infrastructure, presentation |
 
 This table is the **normative statement of the layer boundaries**, and `docs/docs-consistency.test.ts` reads
 it as data: the *May import* column of each row is parsed for the layer names it mentions, and every
@@ -80,6 +83,15 @@ relatively, so a cross-layer relative path is its own failure. The pure layers c
 states in prose and the test states as a list: no `node:*`, no `@actions/*`, no `@octokit/*`, no `nodemailer`,
 no `js-yaml` and no `zod` under `domain/`, `presentation/` or `i18n/`. The diagram draws what the table states.
 If the table forbids an import, no amount of convenience makes it allowed.
+
+Two strings carry a brand, `RepositoryFullName` and `DataBranchName`, both declared in
+[`src/domain/brands.ts`](./src/domain/brands.ts) and both the plain string at run time, so nothing on the Data Branch,
+in a Report or in an output changes. A brand enters where its value does, through a schema that wraps its guard
+(`RepositoryFullNameSchema` in [`src/shared/schemas.ts`](./src/shared/schemas.ts), which the two infrastructure
+adapters read, and `DataBranchSchema` in [`src/config/loader.ts`](./src/config/loader.ts)), and where the action
+builds one itself, through the constructor `toRepositoryFullName` or `toDataBranchName`; never through a cast
+([CODING_STANDARDS.md](./CODING_STANDARDS.md) `M8`). That is why `@config` and `@shared` read `@domain/brands` as a value,
+the one value `@shared` reads from `@domain`, and why the diagram draws two more arrows into the domain.
 
 A colocated test may import whatever its own layer may, plus anything under `@shared`: the fixture factories
 in `shared/tests` have no consumer outside a `*.test.ts`, and `shared/errors` is already named by every row

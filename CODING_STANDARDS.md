@@ -490,9 +490,10 @@ No rule below restates these, and a diff that breaks one fails CI:
 - **Repeated Switches**: each chart adapter maps `SeriesDash` (and the email adapter `SeriesWeight`) through its own
   table and keeps its own series dash patterns, because those are dialect facts
   ([ADR 0014](./docs/adr/0014-charts-are-built-as-a-spec-and-rendered-by-adapters.md)).
-- **Primitive Obsession**: `fullName`, `starredAt` and `timestamp` stay strings, because each hazard is named where
-  it bites and a type would cross every layer and the persisted format
-  ([ADR 0022](./docs/adr/0022-a-concept-earns-a-type-when-it-crosses-a-boundary.md)).
+- **Primitive Obsession**: `starredAt` and `timestamp` stay strings, because each hazard is named where it bites and
+  the action must tolerate a malformed one; `fullName` is the `RepositoryFullName` brand, still a string at run time
+  and in the persisted format, because its `owner/name` shape is checked once at the boundary and then crosses every
+  layer ([ADR 0022](./docs/adr/0022-a-concept-earns-a-type-when-it-crosses-a-boundary.md)).
 - **Middle Man**: `measureRun`, `renderRun` and `withDataBranch` stay their layers' entry points even where they
   mostly delegate, because they are what keeps the seams behind them from being called in the wrong order
   ([ADR 0013](./docs/adr/0013-a-run-is-measured-in-one-place.md)).

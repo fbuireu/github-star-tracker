@@ -1,6 +1,7 @@
 import { DEFAULTS } from "@config/defaults";
 import type { Config } from "@config/types";
-import type { Stargazer } from "@domain/stargazers";
+import { toRepositoryFullName } from "@domain/brands";
+import type { Stargazer, StargazerMap } from "@domain/stargazers";
 import type { ComparisonResults, History, RepoInfo, RepoResult, Snapshot } from "@domain/types";
 
 const MS_PER_DAY = 86_400_000;
@@ -21,7 +22,7 @@ export function makeRepoInfo({ name, stars = 10, overrides = {} }: MakeRepoInfoP
 	return {
 		owner: "user",
 		name,
-		fullName: `user/${name}`,
+		fullName: toRepositoryFullName(`user/${name}`),
 		private: false,
 		archived: false,
 		fork: false,
@@ -37,6 +38,12 @@ interface MakeStargazerParams {
 
 export function makeStargazer({ starredAt, login = `u-${starredAt}` }: MakeStargazerParams): Stargazer {
 	return { login, avatarUrl: "", profileUrl: "", starredAt };
+}
+
+export function makeStargazerMap(loginsByRepo: Record<string, string[]>): StargazerMap {
+	return Object.fromEntries(
+		Object.entries(loginsByRepo).map(([fullName, logins]) => [toRepositoryFullName(fullName), logins]),
+	);
 }
 
 interface MakeStargazerSeriesParams {
@@ -90,7 +97,7 @@ interface MakeMultiRepoSnapshotParams {
 
 function makeMultiRepoSnapshot({ timestamp, repoStars }: MakeMultiRepoSnapshotParams): Snapshot {
 	const repos = Object.entries(repoStars).map(([fullName, stars]) => ({
-		fullName,
+		fullName: toRepositoryFullName(fullName),
 		name: fullName.split("/")[1],
 		owner: fullName.split("/")[0],
 		stars,
@@ -130,7 +137,7 @@ interface MakeRepoResultParams {
 export function makeRepoResult({ name, overrides = {} }: MakeRepoResultParams): RepoResult {
 	return {
 		name,
-		fullName: `user/${name}`,
+		fullName: toRepositoryFullName(`user/${name}`),
 		owner: "user",
 		current: 10,
 		previous: 10,

@@ -1,3 +1,4 @@
+import type { RepositoryFullName } from "./brands";
 import { MS_PER_DAY } from "./constants";
 import { toEpochMs } from "./time";
 import { CompareAgainst, type History, type Snapshot } from "./types";
@@ -43,7 +44,7 @@ export function getBaselineSnapshot({
 
 interface RepoStarSeriesParams {
 	snapshots: Snapshot[];
-	repoFullName: string;
+	repoFullName: RepositoryFullName;
 }
 
 export function repoStarSeries({ snapshots, repoFullName }: RepoStarSeriesParams): number[] {

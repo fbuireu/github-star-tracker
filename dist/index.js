@@ -25907,6 +25907,31 @@ function getOctokit(token, options, ...additionalPlugins) {
 var fs3 = __toESM(require("node:fs"));
 var path = __toESM(require("node:path"));
 
+// src/domain/brands.ts
+var REPOSITORY_FULL_NAME_PATTERN = /^[^/]+\/[^/]+$/;
+function isRepositoryFullName(value) {
+  return typeof value === "string" && REPOSITORY_FULL_NAME_PATTERN.test(value);
+}
+var DATA_BRANCH_FORBIDDEN_PATTERN = /[\s~^:?*[\\]/;
+var DATA_BRANCH_FORBIDDEN_SEQUENCES = ["..", "//", "/.", "@{"];
+var ASCII_CONTROL_MAX = 31;
+var ASCII_DELETE = 127;
+function hasControlCharacter(value) {
+  return [...value].some((char) => {
+    const code = char.codePointAt(0) ?? 0;
+    return code <= ASCII_CONTROL_MAX || code === ASCII_DELETE;
+  });
+}
+function isDataBranchName(value) {
+  return typeof value === "string" && value !== "" && value !== "@" && !DATA_BRANCH_FORBIDDEN_PATTERN.test(value) && !hasControlCharacter(value) && !DATA_BRANCH_FORBIDDEN_SEQUENCES.some((sequence) => value.includes(sequence)) && !["-", ".", "/"].some((prefix) => value.startsWith(prefix)) && !["/", ".", ".lock"].some((suffix) => value.endsWith(suffix));
+}
+function toDataBranchName(value) {
+  if (!isDataBranchName(value)) {
+    throw new TypeError(`"${value}" is not a valid git branch name for the Data Branch.`);
+  }
+  return value;
+}
+
 // src/domain/types.ts
 var CompareAgainst = {
   LAST_RUN: "last-run",
@@ -28639,6 +28664,18 @@ function _toLowerCase() {
   return /* @__PURE__ */ _overwrite((input) => input.toLowerCase());
 }
 // @__NO_SIDE_EFFECTS__
+function _custom(Class2, fn, _params) {
+  const norm = normalizeParams(_params);
+  norm.abort ?? (norm.abort = true);
+  const schema = new Class2({
+    type: "custom",
+    check: "custom",
+    fn,
+    ...norm
+  });
+  return schema;
+}
+// @__NO_SIDE_EFFECTS__
 function _refine(Class2, fn, _params) {
   const schema = new Class2({
     type: "custom",
@@ -28895,6 +28932,10 @@ var ZodMiniCustom = /* @__PURE__ */ $constructor("ZodMiniCustom", (inst, def) =>
   $ZodCustom.init(inst, def);
   ZodMiniType.init(inst, def);
 });
+// @__NO_SIDE_EFFECTS__
+function custom(fn, _params) {
+  return _custom(ZodMiniCustom, fn ?? (() => true), _params);
+}
 // @__NO_SIDE_EFFECTS__
 function refine(fn, _params = {}) {
   return _refine(ZodMiniCustom, fn, _params);
@@ -31462,7 +31503,7 @@ var DEFAULTS2 = {
   excludeOrgs: [],
   onlyOrgs: [],
   minStars: 0,
-  dataBranch: "star-tracker-data",
+  dataBranch: toDataBranchName("star-tracker-data"),
   maxHistory: 52,
   compareAgainst: CompareAgainst.LAST_RUN,
   readOnly: false,
@@ -31583,21 +31624,8 @@ function parseNotificationThreshold(value) {
 var ConfigFileSchema = record(string2(), unknown());
 var FILE_CONFIG_KEYS = Object.keys(DEFAULTS2).filter((key) => key !== "sendOnNoChanges");
 var DEFAULT_CONFIG_PATH = "star-tracker.yml";
-var DATA_BRANCH_FORBIDDEN_PATTERN = /[\s~^:?*[\\]/;
-var DATA_BRANCH_FORBIDDEN_SEQUENCES = ["..", "//", "/.", "@{"];
-var ASCII_CONTROL_MAX = 31;
-var ASCII_DELETE = 127;
 var UPPERCASE_LETTER_PATTERN = /[A-Z]/g;
-function hasControlCharacter(value) {
-  return [...value].some((char) => {
-    const code = char.codePointAt(0) ?? 0;
-    return code <= ASCII_CONTROL_MAX || code === ASCII_DELETE;
-  });
-}
-function isValidDataBranch(dataBranch) {
-  return dataBranch !== "" && dataBranch !== "@" && !DATA_BRANCH_FORBIDDEN_PATTERN.test(dataBranch) && !hasControlCharacter(dataBranch) && !DATA_BRANCH_FORBIDDEN_SEQUENCES.some((sequence) => dataBranch.includes(sequence)) && !["-", ".", "/"].some((prefix) => dataBranch.startsWith(prefix)) && !["/", ".", ".lock"].some((suffix) => dataBranch.endsWith(suffix));
-}
-var DataBranchSchema = string2().check(refine(isValidDataBranch));
+var DataBranchSchema = pipe(string2(), custom(isDataBranchName));
 var VisibilitySchema = _enum(Object.values(Visibility));
 var CustomMilestonesFileSchema = union([
   pipe(
@@ -31747,7 +31775,8 @@ function resolveVisibility(fileConfig) {
 }
 function resolveDataBranch(fileConfig) {
   const raw = getInput("data-branch") || fileConfig.dataBranch || DEFAULTS2.dataBranch;
-  if (validate(DataBranchSchema, raw)) return raw;
+  const parsed = DataBranchSchema.safeParse(raw);
+  if (parsed.success) return parsed.data;
   if (typeof raw !== "string") {
     throw new Error(
       `Invalid data-branch ${JSON.stringify(raw)} in the config file. It must be a string, so quote it in the config file.`
@@ -32288,10 +32317,13 @@ function describeFetchError(error3) {
   return parts.length > 0 ? parts.join(" ") : String(error3);
 }
 
+// src/shared/schemas.ts
+var RepositoryFullNameSchema = pipe(string2(), custom(isRepositoryFullName));
+
 // src/infrastructure/github/types.ts
 var GitHubRepoSchema = object({
   name: string2(),
-  full_name: string2(),
+  full_name: RepositoryFullNameSchema,
   owner: object({ login: string2() }),
   private: boolean2(),
   archived: boolean2(),
@@ -46016,7 +46048,7 @@ function writeJsonFile({ filePath, data }) {
   fs8.writeFileSync(filePath, JSON.stringify(data, null, 2));
 }
 var SnapshotRepoSchema = looseObject({
-  fullName: string2(),
+  fullName: RepositoryFullNameSchema,
   name: string2(),
   owner: string2(),
   stars: number2()
@@ -46097,7 +46129,7 @@ function toStargazerMap(parsed) {
   if (!validate(StargazerFileSchema, parsed)) return {};
   return Object.fromEntries(
     Object.entries(parsed).flatMap(
-      ([repo, logins]) => validate(LoginListSchema, logins) ? [[repo, logins]] : []
+      ([repo, logins]) => isRepositoryFullName(repo) && validate(LoginListSchema, logins) ? [[repo, logins]] : []
     )
   );
 }

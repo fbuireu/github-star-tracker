@@ -1,3 +1,4 @@
+import type { RepositoryFullName } from "./brands";
 import { MAX_REACHABLE_STARGAZERS, MS_PER_DAY } from "./constants";
 import type { RepoStargazers } from "./stargazers";
 import { toEpochMs } from "./time";
@@ -90,7 +91,7 @@ function scaleCappedToTrueTotal({ counts, trueTotal, reachable }: ScaleCappedToT
 
 export function buildStarHistory({ repoStargazers, repos, maxPoints, now }: BuildStarHistoryParams): History {
 	const stargazersByRepo = new Map(repoStargazers.map((entry) => [entry.repoFullName, entry]));
-	const eventsByRepo = new Map<string, number[]>();
+	const eventsByRepo = new Map<RepositoryFullName, number[]>();
 	let earliest = Number.POSITIVE_INFINITY;
 
 	for (const repo of repos) {
@@ -122,7 +123,7 @@ export function buildStarHistory({ repoStargazers, repos, maxPoints, now }: Buil
 					);
 				})();
 
-	const cumulativeByRepo = new Map<string, number[]>();
+	const cumulativeByRepo = new Map<RepositoryFullName, number[]>();
 	for (const repo of repos) {
 		const events = eventsByRepo.get(repo.fullName) ?? [];
 		const counts = cumulativeCounts({ sortedTimes: events, edges });

@@ -1,3 +1,4 @@
+import type { RepositoryFullName } from "./brands";
 import { DAYS_PER_WEEK, FORECAST_WEEKS, MIN_SNAPSHOTS_FOR_FORECAST } from "./constants";
 import { calendarDays, fitTrend, type SeriesPoint, weightedDailyRate } from "./growth";
 import { repoStarSeries } from "./snapshot";
@@ -28,7 +29,7 @@ export const ForecastSource = {
 export type ForecastSource = (typeof ForecastSource)[keyof typeof ForecastSource];
 
 interface RepoForecast {
-	repoFullName: string;
+	repoFullName: RepositoryFullName;
 	source: ForecastSource;
 	forecasts: ForecastResult[];
 }
@@ -40,8 +41,8 @@ export interface ForecastData {
 
 interface ComputeForecastParams {
 	history: History;
-	topRepoNames: string[];
-	historyForRepo: (repoFullName: string) => History | null;
+	topRepoNames: RepositoryFullName[];
+	historyForRepo: (repoFullName: RepositoryFullName) => History | null;
 }
 
 interface ToSeriesParams {
@@ -51,7 +52,7 @@ interface ToSeriesParams {
 
 interface SnapshotsHoldingParams {
 	history: History;
-	repoFullName: string;
+	repoFullName: RepositoryFullName;
 }
 
 function snapshotsHolding({ history, repoFullName }: SnapshotsHoldingParams): History {

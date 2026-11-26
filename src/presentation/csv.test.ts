@@ -1,3 +1,4 @@
+import { toRepositoryFullName } from "@domain/brands";
 import { makeComparisonResults } from "@shared/tests";
 import { describe, expect, it } from "vitest";
 import { generateCsvReport } from "./csv";
@@ -14,7 +15,7 @@ const baseSummary = {
 describe("formula injection", () => {
 	it("neutralises a field that would be read as a spreadsheet formula", () => {
 		const results = makeComparisonResults();
-		results.repos[0].fullName = "=cmd|calc";
+		results.repos[0].name = "=cmd|calc";
 
 		const csv = generateCsvReport(results);
 
@@ -28,7 +29,7 @@ describe("generateCsvReport", () => {
 		const csv = generateCsvReport({
 			repos: [
 				{
-					fullName: "user/repo-a",
+					fullName: toRepositoryFullName("user/repo-a"),
 					owner: "user",
 					name: "repo-a",
 					current: 60,
@@ -38,7 +39,7 @@ describe("generateCsvReport", () => {
 					isRemoved: false,
 				},
 				{
-					fullName: "user/repo-b",
+					fullName: toRepositoryFullName("user/repo-b"),
 					owner: "user",
 					name: "repo-b",
 					current: 40,
@@ -63,7 +64,7 @@ describe("generateCsvReport", () => {
 		const csv = generateCsvReport({
 			repos: [
 				{
-					fullName: "user/new-repo",
+					fullName: toRepositoryFullName("user/new-repo"),
 					owner: "user",
 					name: "new-repo",
 					current: 5,
@@ -83,7 +84,7 @@ describe("generateCsvReport", () => {
 		const csv = generateCsvReport({
 			repos: [
 				{
-					fullName: "user/old-repo",
+					fullName: toRepositoryFullName("user/old-repo"),
 					owner: "user",
 					name: "old-repo",
 					current: 0,
@@ -103,7 +104,7 @@ describe("generateCsvReport", () => {
 		const csv = generateCsvReport({
 			repos: [
 				{
-					fullName: "org/my,repo",
+					fullName: toRepositoryFullName("org/my,repo"),
 					owner: "org",
 					name: "my,repo",
 					current: 10,
@@ -124,7 +125,7 @@ describe("generateCsvReport", () => {
 		const csv = generateCsvReport({
 			repos: [
 				{
-					fullName: 'org/my"repo',
+					fullName: toRepositoryFullName('org/my"repo'),
 					owner: "org",
 					name: 'my"repo',
 					current: 10,

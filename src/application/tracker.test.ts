@@ -3,6 +3,7 @@ import * as core from "@actions/core";
 import * as github from "@actions/github";
 import { loadConfig } from "@config/loader";
 import { ChartTheme } from "@config/types";
+import { toDataBranchName, toRepositoryFullName } from "@domain/brands";
 import type { ForecastData } from "@domain/forecast";
 import { computeForecast, ForecastMethod } from "@domain/forecast";
 import { deltaIndicator } from "@domain/formatting";
@@ -77,7 +78,7 @@ function mockCharts(svgByKind: Partial<Record<ChartKind, string>>): void {
 	vi.mocked(renderSvgChart).mockImplementation(({ request }) => svgByKind[request.kind] ?? null);
 }
 
-const defaultConfig = makeConfig({ dataBranch: "star-data", notificationThreshold: 0 });
+const defaultConfig = makeConfig({ dataBranch: toDataBranchName("star-data"), notificationThreshold: 0 });
 const defaultSummary = {
 	totalStars: 100,
 	totalPrevious: 90,
@@ -384,13 +385,27 @@ describe("trackStars", () => {
 		});
 		it("falls back to stored snapshots for a repo whose stargazers were unreachable (#148)", async () => {
 			vi.mocked(getRepos).mockResolvedValue([
-				makeRepoInfo({ name: "reachable", stars: 100, overrides: { owner: "u", fullName: "u/reachable" } }),
-				makeRepoInfo({ name: "restricted", stars: 54_000, overrides: { owner: "u", fullName: "u/restricted" } }),
+				makeRepoInfo({
+					name: "reachable",
+					stars: 100,
+					overrides: { owner: "u", fullName: toRepositoryFullName("u/reachable") },
+				}),
+				makeRepoInfo({
+					name: "restricted",
+					stars: 54_000,
+					overrides: { owner: "u", fullName: toRepositoryFullName("u/restricted") },
+				}),
 			]);
 			const unreachableResults = {
 				repos: [
-					makeRepoResult({ name: "reachable", overrides: { fullName: "u/reachable", owner: "u", current: 100 } }),
-					makeRepoResult({ name: "restricted", overrides: { fullName: "u/restricted", owner: "u", current: 54_000 } }),
+					makeRepoResult({
+						name: "reachable",
+						overrides: { fullName: toRepositoryFullName("u/reachable"), owner: "u", current: 100 },
+					}),
+					makeRepoResult({
+						name: "restricted",
+						overrides: { fullName: toRepositoryFullName("u/restricted"), owner: "u", current: 54_000 },
+					}),
 				],
 				summary: defaultSummary,
 			};
@@ -399,26 +414,26 @@ describe("trackStars", () => {
 					{
 						timestamp: "2026-06-01T00:00:00Z",
 						totalStars: 53_950,
-						repos: [{ fullName: "u/restricted", name: "restricted", owner: "u", stars: 53_900 }],
+						repos: [{ fullName: toRepositoryFullName("u/restricted"), name: "restricted", owner: "u", stars: 53_900 }],
 					},
 					{
 						timestamp: "2026-06-08T00:00:00Z",
 						totalStars: 54_100,
-						repos: [{ fullName: "u/restricted", name: "restricted", owner: "u", stars: 54_000 }],
+						repos: [{ fullName: toRepositoryFullName("u/restricted"), name: "restricted", owner: "u", stars: 54_000 }],
 					},
 				],
 			};
 			mockMeasurement({ results: unreachableResults, updatedHistory: storedSnapshots });
 			vi.mocked(fetchAllStargazers).mockResolvedValue([
 				{
-					repoFullName: "u/reachable",
+					repoFullName: toRepositoryFullName("u/reachable"),
 					stargazers: makeStargazerSeries({
 						count: 100,
 						startMs: Date.UTC(2025, 0, 1),
 						stepDays: 5,
 					}),
 				},
-				{ repoFullName: "u/restricted", stargazers: [] },
+				{ repoFullName: toRepositoryFullName("u/restricted"), stargazers: [] },
 			]);
 			const perRepo: Record<string, { snapshots: { totalStars: number }[] }> = {};
 			vi.mocked(renderSvgChart).mockImplementation(({ request }) => {
@@ -474,7 +489,7 @@ describe("trackStars", () => {
 			const params = vi.mocked(computeForecast).mock.calls[0]?.[0];
 
 			expect(params?.historyForRepo).toBeInstanceOf(Function);
-			expect(params?.historyForRepo?.("user/repo-a")).toBeNull();
+			expect(params?.historyForRepo?.(toRepositoryFullName("user/repo-a"))).toBeNull();
 		});
 
 		it("writes per-repo, comparison and forecast charts when they are generated", async () => {

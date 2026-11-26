@@ -1,4 +1,5 @@
 import * as core from "@actions/core";
+import { toRepositoryFullName } from "@domain/brands";
 import { makeConfig } from "@shared/tests";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchRepos } from "./client";
@@ -28,7 +29,7 @@ function makeRepo(overrides: Partial<GitHubRepo> = {}): GitHubRepo {
 
 	return {
 		name,
-		full_name: `${owner.login}/${name}`,
+		full_name: toRepositoryFullName(`${owner.login}/${name}`),
 		owner,
 		private: false,
 		archived: false,
@@ -245,7 +246,7 @@ describe("getRepos", () => {
 			octokit: octokitReturning([
 				makeRepo({
 					name: "my-repo",
-					full_name: "octo-org/my-repo",
+					full_name: toRepositoryFullName("octo-org/my-repo"),
 					owner: { login: "octo-org" },
 					stargazers_count: 42,
 				}),
@@ -311,6 +312,20 @@ describe("getRepos", () => {
 
 		await expect(getRepos({ octokit, config: defaultConfig })).rejects.toThrow(
 			"GitHub returned a repository list this action cannot read: [1].stargazers_count (expected number, found nothing).",
+		);
+	});
+
+	it("refuses a repository whose full name is not an owner and a name", async () => {
+		const octokit = createMockOctokit({
+			rest: {
+				repos: {
+					listForAuthenticatedUser: vi.fn().mockResolvedValue({ data: [{ ...makeRepo(), full_name: "broken" }] }),
+				},
+			},
+		});
+
+		await expect(getRepos({ octokit, config: defaultConfig })).rejects.toThrow(
+			'GitHub returned a repository list this action cannot read: [0].full_name (found "broken").',
 		);
 	});
 

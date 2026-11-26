@@ -1,9 +1,11 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as core from "@actions/core";
+import { type DataBranchName, isRepositoryFullName } from "@domain/brands";
 import type { StargazerMap } from "@domain/stargazers";
 import type { History } from "@domain/types";
 import { describeFound, describeIssue, errorMessage } from "@shared/errors";
+import { RepositoryFullNameSchema } from "@shared/schemas";
 import * as z from "zod/mini";
 import { authenticatedArgs, execute } from "../git/commands";
 
@@ -52,7 +54,7 @@ function writeJsonFile({ filePath, data }: WriteJsonFileParams): void {
 }
 
 const SnapshotRepoSchema = z.looseObject({
-	fullName: z.string(),
+	fullName: RepositoryFullNameSchema,
 	name: z.string(),
 	owner: z.string(),
 	stars: z.number(),
@@ -184,7 +186,7 @@ function toStargazerMap(parsed: unknown): StargazerMap {
 
 	return Object.fromEntries(
 		Object.entries(parsed).flatMap(([repo, logins]) =>
-			z.validate(LoginListSchema, logins) ? [[repo, logins] as const] : [],
+			isRepositoryFullName(repo) && z.validate(LoginListSchema, logins) ? [[repo, logins] as const] : [],
 		),
 	);
 }
@@ -213,7 +215,7 @@ export function writeHtmlReport(htmlReport: string): string {
 
 interface CommitAndPushParams {
 	dataDir: string;
-	dataBranch: string;
+	dataBranch: DataBranchName;
 	message: string;
 	token: string;
 }

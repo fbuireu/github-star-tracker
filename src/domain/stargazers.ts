@@ -1,3 +1,5 @@
+import type { RepositoryFullName } from "./brands";
+
 export interface Stargazer {
 	login: string;
 	avatarUrl: string;
@@ -6,24 +8,24 @@ export interface Stargazer {
 }
 
 export interface RepoStargazers {
-	repoFullName: string;
+	repoFullName: RepositoryFullName;
 	stargazers: Stargazer[];
 	sampled?: boolean;
 	coveredStars?: number;
 	incomplete?: boolean;
 }
 
-export type StargazerMap = Record<string, string[]>;
+export type StargazerMap = Record<RepositoryFullName, string[]>;
 
 export interface StargazerDiffEntry {
-	repoFullName: string;
+	repoFullName: RepositoryFullName;
 	newStargazers: Stargazer[];
 }
 
 export interface StargazerDiffResult {
 	entries: StargazerDiffEntry[];
 	totalNew: number;
-	sampledRepos?: string[];
+	sampledRepos?: RepositoryFullName[];
 }
 
 interface DiffStargazersParams {
@@ -33,7 +35,7 @@ interface DiffStargazersParams {
 
 export function diffStargazers({ current, previousMap }: DiffStargazersParams): StargazerDiffResult {
 	const entries: StargazerDiffEntry[] = [];
-	const sampledRepos: string[] = [];
+	const sampledRepos: RepositoryFullName[] = [];
 	let totalNew = 0;
 
 	for (const repo of current) {

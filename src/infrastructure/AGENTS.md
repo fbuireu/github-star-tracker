@@ -189,12 +189,17 @@ matched, and never lands in a commit. On a local run that fallback puts it in th
   `@shared/errors`). The schema checks types only and is loose: keys it does not name survive the read and
   are written back, and a `timestamp` need only be a string, because an unparseable one is
   [ADR 0017](../../docs/adr/0017-velocity-and-forecast-read-unparseable-timestamps-differently.md)'s to handle.
-  `readHistory` returns `History`, so a required field added to `Snapshot` or `SnapshotRepo` without a matching
+  A repository's `fullName` is read through `RepositoryFullNameSchema` from `@shared/schemas`, the same schema
+  `GitHubRepoSchema` reads `full_name` with, so a stored name that is not one owner and one name joined by `/` stops
+  the Run at its path (`snapshots[0].repos[0].fullName (found "test")`) like any other unreadable value, and what
+  `readHistory` hands back carries the `RepositoryFullName` brand. `readHistory` returns `History`, so a required field added to `Snapshot` or `SnapshotRepo` without a matching
   schema key is a type error here.
 - `readStargazers` repairs its container's contents rather than trusting them. A missing file gives `{}`,
   a parsed value that is not a plain object gives `{}`, and an entry whose value is not an array of strings
-  is dropped while its siblings survive. Both checks are `z.validate` calls (`StargazerFileSchema`,
-  `LoginListSchema`), because a repair needs a yes or no and never an issue. That is ADR 0021's container rule,
+  is dropped while its siblings survive, and so is an entry whose key is not a `RepositoryFullName`
+  (`isRepositoryFullName`), which is what lets `StargazerMap` be keyed by the brand. The two shape checks are
+  `z.validate` calls (`StargazerFileSchema`, `LoginListSchema`), because a repair needs a yes or no and never an
+  issue. That is ADR 0021's container rule,
   which survives only for the file that ADR calls disposable. Unrepaired, a hand-edited `{"user/repo": 5}` would
   reach `diffStargazers`, hit `new Set(5)` and fail the whole Run.
 - A `stars-data.json` that parses but is not an object throws as well (the schema's root), and so does a

@@ -1,4 +1,5 @@
 import { ChartAxisSide, ChartCurve, ChartRange, ChartTheme } from "@config/types";
+import { toRepositoryFullName } from "@domain/brands";
 import type { ForecastData } from "@domain/forecast";
 import { ForecastMethod } from "@domain/forecast";
 import type { History, Snapshot } from "@domain/types";
@@ -52,7 +53,7 @@ function makeSnapshot({ timestamp, totalStars }: MakeSnapshotParams): Snapshot {
 	return {
 		timestamp,
 		totalStars,
-		repos: [{ name: "repo-a", owner: "user", fullName: "user/repo-a", stars: totalStars }],
+		repos: [{ name: "repo-a", owner: "user", fullName: toRepositoryFullName("user/repo-a"), stars: totalStars }],
 	};
 }
 
@@ -73,7 +74,7 @@ interface MakeMultiRepoSnapshotParams {
 function makeMultiRepoSnapshot({ timestamp, repoStars }: MakeMultiRepoSnapshotParams): Snapshot {
 	const repos = Object.entries(repoStars).map(([fullName, stars]) => {
 		const [owner, name] = fullName.split("/");
-		return { name, owner, fullName, stars };
+		return { name, owner, fullName: toRepositoryFullName(fullName), stars };
 	});
 	const totalStars = repos.reduce((sum, repo) => sum + repo.stars, 0);
 
@@ -588,7 +589,7 @@ describe("renderSvgChart: per repo", () => {
 			{ repoStars: { "user/repo-a": 15, "user/repo-b": 8 } },
 		]);
 		const result = renderChart({
-			request: { kind: ChartKind.PER_REPO, history, repoFullName: "user/repo-a" },
+			request: { kind: ChartKind.PER_REPO, history, repoFullName: toRepositoryFullName("user/repo-a") },
 			locale: "en",
 		});
 
@@ -605,7 +606,11 @@ describe("renderSvgChart: comparison", () => {
 		]);
 		const result = expectSvg(
 			renderChart({
-				request: { kind: ChartKind.COMPARISON, history, repoNames: ["user/repo-a", "user/repo-b"] },
+				request: {
+					kind: ChartKind.COMPARISON,
+					history,
+					repoNames: [toRepositoryFullName("user/repo-a"), toRepositoryFullName("user/repo-b")],
+				},
 				locale: "en",
 			}),
 		);
@@ -621,7 +626,11 @@ describe("renderSvgChart: comparison", () => {
 		]);
 		const result = expectSvg(
 			renderChart({
-				request: { kind: ChartKind.COMPARISON, history, repoNames: ["user/repo-a", "user/repo-b"] },
+				request: {
+					kind: ChartKind.COMPARISON,
+					history,
+					repoNames: [toRepositoryFullName("user/repo-a"), toRepositoryFullName("user/repo-b")],
+				},
 				locale: "en",
 				lineWidth: 5,
 			}),
@@ -770,7 +779,7 @@ function lineDashes(svg: string): (string | null)[] {
 	);
 }
 
-const COMPARISON_REPOS = Array.from({ length: 10 }, (_, index) => `user/repo-${index}`);
+const COMPARISON_REPOS = Array.from({ length: 10 }, (_, index) => toRepositoryFullName(`user/repo-${index}`));
 
 function comparisonSvg(overrides: Partial<Parameters<typeof renderSvgChart>[0]> = {}): string {
 	const history = makeMultiRepoHistory([
@@ -852,7 +861,10 @@ describe("renderSvgChart: description", () => {
 	it("escapes a repository name in the title for XML", () => {
 		const history = makeMultiRepoHistory([{ repoStars: { 'o&<">/r': 1 } }, { repoStars: { 'o&<">/r': 4 } }]);
 		const svg = expectSvg(
-			renderChart({ request: { kind: ChartKind.PER_REPO, history, repoFullName: 'o&<">/r' }, locale: "en" }),
+			renderChart({
+				request: { kind: ChartKind.PER_REPO, history, repoFullName: toRepositoryFullName('o&<">/r') },
+				locale: "en",
+			}),
 		);
 
 		expect(svg).toContain(
