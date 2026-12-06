@@ -52,6 +52,15 @@ const I18N_SECTION_ROW_PATTERN = /^\| `(\w+)` +\| ((?:`[\w.]+`(?:, )?)+) +\|/gm;
 const I18N_KEY_PATTERN = /`([\w.]+)`/g;
 const FIRST_MERMAID_DIAGRAM_PATTERN = /```mermaid\n[\s\S]*?```/;
 const RUN_DIAGRAM_COPIES = ["README.md", "docs/wiki/How-It-Works.md"];
+const MERMAID_BODY_PATTERN = /^[ \t]*```mermaid[^\n]*\n(?:---\n[\s\S]*?\n---\n)?([\s\S]*?)^[ \t]*```/gm;
+const CLASSIFIABLE_DIAGRAM_PATTERN = /^\s*(?:flowchart|graph|stateDiagram)/;
+const CLASS_DEF_PATTERN = /^\s*classDef (\S+) (.+)$/gm;
+const CLASS_ASSIGNMENT_PATTERN = /^\s*class \S/m;
+const CLASS_STYLE_PATTERN = /^stroke:(#[0-9a-f]{6}),stroke-width:3px(,stroke-dasharray:6 4)?$/;
+const RESERVED_CLASS_STYLES: Record<string, string> = {
+	terminal: "stroke:#1565c0,stroke-width:3px",
+	fatal: "stroke:#d73a49,stroke-width:3px,stroke-dasharray:6 4",
+};
 
 const LINE_CITATION_ALLOWLIST = new Set([ADR_TEMPLATE]);
 
@@ -302,6 +311,63 @@ describe("the CI/CD guide names every workflow, action, secret and variable, and
 			diagrams
 				.filter(({ front }) => !/^\s*look:\s*handDrawn\s*$/m.test(front) || !/^\s*layout:\s*dagre\s*$/m.test(front))
 				.map(({ path }) => path),
+		).toEqual([]);
+	});
+});
+
+describe("every flowchart and state diagram colours its nodes from one palette", () => {
+	const classifiable = DOCS.flatMap((doc) =>
+		[...read(doc).matchAll(MERMAID_BODY_PATTERN)]
+			.map(([, body]) => body)
+			.filter((body) => CLASSIFIABLE_DIAGRAM_PATTERN.test(body))
+			.map((body) => ({
+				doc,
+				body,
+				classes: [...body.matchAll(CLASS_DEF_PATTERN)].map(([, name, style]) => ({ name, style })),
+			})),
+	);
+	const classes = classifiable.flatMap(({ doc, classes }) => classes.map((entry) => ({ doc, ...entry })));
+	const reservedColours = new Set(Object.values(RESERVED_CLASS_STYLES).map((style) => style.split(",")[0]));
+
+	it("finds the diagrams it holds, so every check below reads a real one", () => {
+		expect(classifiable.length).toBeGreaterThan(0);
+	});
+
+	it("declares a class and assigns it in every flowchart and state diagram", () => {
+		expect(
+			classifiable
+				.filter(({ body, classes }) => classes.length === 0 || !CLASS_ASSIGNMENT_PATTERN.test(body))
+				.map(({ doc }) => doc),
+		).toEqual([]);
+	});
+
+	it("styles every class as a 3px stroke, dashed for fatal alone", () => {
+		expect(
+			classes
+				.filter(({ name, style }) => {
+					const match = CLASS_STYLE_PATTERN.exec(style);
+					return !match || (match[2] !== undefined) !== (name === "fatal");
+				})
+				.map(({ doc, name }) => `${doc}: ${name}`),
+		).toEqual([]);
+	});
+
+	it("reserves blue for terminal and dashed red for fatal, wherever they appear", () => {
+		expect(
+			classes
+				.filter(({ name, style }) =>
+					name in RESERVED_CLASS_STYLES
+						? style !== RESERVED_CLASS_STYLES[name]
+						: reservedColours.has(style.split(",")[0]),
+				)
+				.map(({ doc, name }) => `${doc}: ${name}`),
+		).toEqual([]);
+	});
+
+	it("gives a class name one colour across every document", () => {
+		const styles = Map.groupBy(classes, ({ name }) => name);
+		expect(
+			[...styles].filter(([, uses]) => new Set(uses.map(({ style }) => style)).size > 1).map(([name]) => name),
 		).toEqual([]);
 	});
 });

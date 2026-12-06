@@ -54,7 +54,17 @@ flowchart TD
     pngAdapter -->|asks| spec
     svgAdapter --> svg --> branch
     pngAdapter --> url --> email
+
+    classDef terminal stroke:#1565c0,stroke-width:3px
+    classDef measuring stroke:#7b1fa2,stroke-width:3px
+    classDef rendering stroke:#2e7d32,stroke-width:3px
+    class off,branch,email terminal
+    class enabled,fetch,resolve,build,plottable,stored,histories,forecast measuring
+    class files,html,svgAdapter,pngAdapter,spec,svg,url rendering
 ```
+
+Blue marks the three places a chart ends up, or does not; purple is the history it is drawn from, and green the
+rendering, the same two phases the run diagram in [How It Works](How-It-Works) colours that way.
 
 What that buys, and what it costs:
 

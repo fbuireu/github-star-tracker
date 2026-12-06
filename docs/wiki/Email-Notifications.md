@@ -229,7 +229,17 @@ stateDiagram-v2
     saved --> Stored: a writing run pushes it
     saved --> Discarded: a read-only run, or a refused push
     Discarded --> Stored: the branch keeps the value it had
+
+    classDef measuring stroke:#7b1fa2,stroke-width:3px
+    classDef advanced stroke:#2e7d32,stroke-width:3px
+    classDef held stroke:#e65100,stroke-width:3px
+    class Stored, Measured measuring
+    class Advanced advanced
+    class Held, Discarded held
 ```
+
+Purple is the value as a Run reads and measures it, green the baseline moving to the current total, and orange it
+keeping the value it had.
 
 - **"Not due" holds the baseline whatever the transport did.** A `send-on-no-changes` email on an unchanged run is a
   courtesy, not a Notification, so it moves nothing even when it is delivered.

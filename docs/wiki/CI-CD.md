@@ -83,7 +83,17 @@ flowchart TD
     skipped --> check
     check -->|yes| red
     check -->|no| green
+
+    classDef terminal stroke:#1565c0,stroke-width:3px
+    classDef fatal stroke:#d73a49,stroke-width:3px,stroke-dasharray:6 4
+    classDef automation stroke:#7b1fa2,stroke-width:3px
+    class trigger,green terminal
+    class red fatal
+    class verdict,release,skipped,check,checkout,prepare,fork,format,typecheck,build,unit,join,codecov automation
 ```
+
+Blue marks where the pipeline starts and where it ends green, and the red dashed node where it ends red; purple is
+every step GitHub runs between them.
 
 What each piece guarantees:
 
@@ -222,7 +232,19 @@ flowchart TD
     urgent -->|no| manual --> hold --> fix
     fix --> merge --> release --> done
     hold -.->|"if it does not hold"| other --> repoint
+
+    classDef terminal stroke:#1565c0,stroke-width:3px
+    classDef fatal stroke:#d73a49,stroke-width:3px,stroke-dasharray:6 4
+    classDef automation stroke:#7b1fa2,stroke-width:3px
+    classDef maintainer stroke:#e65100,stroke-width:3px
+    class broken,done terminal
+    class repoint fatal
+    class release automation
+    class format,urgent,manual,hold,fix,merge,other maintainer
 ```
+
+Blue marks where the path starts and where it ends with the fix out, and the red dashed node the outcome it guards
+against; orange is what a maintainer decides or does, and purple what GitHub runs.
 
 ### The recommended path: release a fix
 
@@ -325,7 +347,16 @@ flowchart TD
     merge --> cleanup
     push --> main & wiki & scan
     wiki -->|yes| sync
+
+    classDef terminal stroke:#1565c0,stroke-width:3px
+    classDef automation stroke:#7b1fa2,stroke-width:3px
+    classDef maintainer stroke:#e65100,stroke-width:3px
+    class open terminal
+    class ci,title,review,zizmor,gate,cleanup,push,main,wiki,sync,scan automation
+    class fix,merge maintainer
 ```
+
+Blue marks where a pull request starts; orange is what its author does, and purple what GitHub runs.
 
 - **The title is the commit.** `main` takes squash merges only, and the repository titles a squash commit with the pull
   request title (`PR_TITLE`), so that title, not the branch's commits, is what lands and what semantic-release reads.
@@ -361,7 +392,14 @@ flowchart LR
     push --> clone --> rsync --> staged
     staged -->|no| done
     staged -->|yes| commit --> pushwiki
+
+    classDef terminal stroke:#1565c0,stroke-width:3px
+    classDef automation stroke:#7b1fa2,stroke-width:3px
+    class push,done,pushwiki terminal
+    class clone,rsync,staged,commit automation
 ```
+
+Blue marks where the sync starts and the two ways it ends; purple is each step `sync-wiki.yml` runs.
 
 `--delete` is the point: the wiki is generated. A page deleted from `docs/wiki/` disappears from the wiki, and an edit
 made in the wiki's own editor is overwritten by the next sync. The commit carries the author of the commit that

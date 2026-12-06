@@ -74,13 +74,13 @@ flowchart TD
     diff -.->|"stargazers.json is not JSON"| red
     push -.->|"push refused, after the email"| red
 
-    classDef start stroke:#1565c0,stroke-width:3px
+    classDef terminal stroke:#1565c0,stroke-width:3px
     classDef setup stroke:#e65100,stroke-width:3px
     classDef measuring stroke:#7b1fa2,stroke-width:3px
     classDef rendering stroke:#2e7d32,stroke-width:3px
     classDef delivering stroke:#c2185b,stroke-width:3px
     classDef fatal stroke:#d73a49,stroke-width:3px,stroke-dasharray:6 4
-    class trigger,green start
+    class trigger,green terminal
     class config,client,fetch,filter,empty setup
     class probe,attach,orphan,read,measure,wantStargazers,stargazers,wantDiff,diff,reconstruct measuring
     class render rendering
@@ -88,7 +88,8 @@ flowchart TD
     class red fatal
 ```
 
-The dashed edges are the ones that end a run red. Each phase below tags everything that can go wrong in it with one of
+Blue marks where a run starts and where it ends green, and the red dashed node where it fails; between them, orange is
+setup, purple measuring, green rendering and pink delivering. The dashed edges are the ones that end a run red. Each phase below tags everything that can go wrong in it with one of
 three outcomes:
 
 | Outcome          | What happens                                                                                                                                                                                        | What you see                                                                                 |

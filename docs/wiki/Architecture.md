@@ -30,13 +30,19 @@ flowchart RL
     shared -.->|test fixtures only| config
     shared -.->|test fixtures only| domain
     shared -->|brand guards| domain
+
+    classDef pure stroke:#dfb317,stroke-width:3px
+    classDef shell stroke:#e65100,stroke-width:3px
+    class domain,presentation,i18n,shared pure
+    class entry,application,config,infrastructure shell
 ```
 
 Every arrow above is an import a layer is allowed to make, whether or not its source makes it; anything not drawn is
 forbidden, bar the test exceptions
-[`ARCHITECTURE.md`](https://github.com/fbuireu/github-star-tracker/blob/main/ARCHITECTURE.md#1-layer-map) names. The
-two dashed arrows are the fixture factories in `shared/tests`, which read `DEFAULTS` and the `Config` and domain types
-and are imported by `*.test.ts` files only. The solid arrow from `shared` to `domain` is the one schema `shared` holds,
+[`ARCHITECTURE.md`](https://github.com/fbuireu/github-star-tracker/blob/main/ARCHITECTURE.md#1-layer-map) names.
+**Gold is the functional core**, which performs no I/O; **orange is the imperative shell**, where every side effect
+lives. The two dashed arrows are the fixture factories in `shared/tests`, which read `DEFAULTS`, the `Config` and domain
+types and the brand constructors, and are imported by `*.test.ts` files only. The solid arrow from `shared` to `domain` is the one schema `shared` holds,
 which wraps the guard of a branded string declared in `domain`.
 
 Each layer documents what it does, and what bites while changing it, in a colocated `AGENTS.md`; the rules for how code is written anywhere in the tree are [`CODING_STANDARDS.md`](https://github.com/fbuireu/github-star-tracker/blob/main/CODING_STANDARDS.md).
@@ -45,16 +51,16 @@ Each layer documents what it does, and what bites while changing it, in a coloca
 
 ## Layers
 
-| Layer              | Role                                                                                                                                       | Side effect                                  |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
-| **`index.ts`**     | Calls `trackStars()` at module load                                                                                                        | Starts the run                               |
-| **domain**         | Pure business core: comparison, snapshots, the Tracked Set, forecast, velocity, stargazer diffing, star-history reconstruction, formatting | None                                         |
-| **presentation**   | Pure rendering: data in, markdown / HTML / SVG / CSV / badge string out                                                                    | None                                         |
-| **i18n**           | Locale bundles and interpolation. A true leaf: it imports no other layer, only its own JSON                                                | None                                         |
-| **config**         | Action inputs plus `star-tracker.yml` resolved into one typed `Config`                                                                     | Reads the inputs and one YAML file           |
-| **infrastructure** | Everything outbound: the GitHub REST API, the `git` CLI, the Data Branch worktree, SMTP                                                    | Network, `child_process`, filesystem         |
-| **application**    | Sequences the single use case, `trackStars()`                                                                                              | Writes the Action log and the action outputs |
-| **shared**         | Cross-cutting code no layer owns: `errorMessage` and the schema-issue wording, plus the test fixtures used from `*.test.ts` only           | None                                         |
+| Layer              | Role                                                                                                                                                                    | Side effect                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| **`index.ts`**     | Calls `trackStars()` at module load                                                                                                                                     | Starts the run                                |
+| **domain**         | Pure business core: comparison, snapshots, the Tracked Set, forecast, velocity, stargazer diffing and sampling, star-history reconstruction, formatting, the two brands | None                                          |
+| **presentation**   | Pure rendering: data in, markdown / HTML / SVG / CSV / badge string out                                                                                                 | None                                          |
+| **i18n**           | Locale bundles and interpolation. A true leaf: it imports no other layer, only its own JSON                                                                             | None                                          |
+| **config**         | Action inputs plus `star-tracker.yml` resolved into one typed `Config`                                                                                                  | Reads the inputs and one YAML file            |
+| **infrastructure** | Everything outbound: the GitHub REST API, the `git` CLI, the files the Run writes, SMTP                                                                                 | Network, `child_process`, filesystem          |
+| **application**    | Sequences the single use case, `trackStars()`                                                                                                                           | Sets the action outputs and the failed status |
+| **shared**         | Cross-cutting code no layer owns: `errorMessage` and the schema-issue wording, `RepositoryFullNameSchema`, plus the test fixtures used from `*.test.ts` only            | None                                          |
 
 `assets/` sits beside them and is not a layer: it holds the brand files the README embeds, imports nothing and is imported by nothing.
 

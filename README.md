@@ -322,13 +322,13 @@ flowchart TD
     diff -.->|"stargazers.json is not JSON"| red
     push -.->|"push refused, after the email"| red
 
-    classDef start stroke:#1565c0,stroke-width:3px
+    classDef terminal stroke:#1565c0,stroke-width:3px
     classDef setup stroke:#e65100,stroke-width:3px
     classDef measuring stroke:#7b1fa2,stroke-width:3px
     classDef rendering stroke:#2e7d32,stroke-width:3px
     classDef delivering stroke:#c2185b,stroke-width:3px
     classDef fatal stroke:#d73a49,stroke-width:3px,stroke-dasharray:6 4
-    class trigger,green start
+    class trigger,green terminal
     class config,client,fetch,filter,empty setup
     class probe,attach,orphan,read,measure,wantStargazers,stargazers,wantDiff,diff,reconstruct measuring
     class render rendering
@@ -336,7 +336,8 @@ flowchart TD
     class red fatal
 ```
 
-The dashed edges end a run red, and nothing after them runs: no later step, and no output is set. Two of them come after
+Blue marks where a run starts and where it ends green, and the red dashed node where it fails; between them, orange is
+setup, purple measuring, green rendering and pink delivering. The dashed edges end a run red, and nothing after them runs: no later step, and no output is set. Two of them come after
 a probe that succeeded: fetching the data branch and adding its worktree fails, or creating the orphan does, on a network
 error or on a leftover `.<data-branch>` path git cannot reuse. Everything else that can go wrong only thins the run, and
 it still ends green: a repository whose stargazers cannot be read loses its reconstructed chart and its new-stargazer

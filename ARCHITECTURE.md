@@ -51,14 +51,14 @@ flowchart TD
     test -.->|brand constructors| dom
 
     classDef pure stroke:#dfb317,stroke-width:3px
-    classDef shell stroke:#d73a49,stroke-width:3px
+    classDef shell stroke:#e65100,stroke-width:3px
     class dom,pres,i18n,test,err,sch pure
     class idx,app,cfg,infra shell
 ```
 
 Every arrow is an import a layer is allowed to make; anything not drawn is forbidden. **Gold is the
-functional core**: no I/O, no network, no filesystem, and no clock beyond an injectable `now`. **Red is the
-imperative shell**, and each red layer owns a different side effect: `@config` reads the action inputs and one
+functional core**: no I/O, no network, no filesystem, and no clock beyond an injectable `now`. **Orange is the
+imperative shell**, and each orange layer owns a different side effect: `@config` reads the action inputs and one
 YAML file, `@infrastructure` owns everything outbound (REST, `git`, the files the Run writes, SMTP), `@application`
 sets the outputs and the failed status, and [`src/index.ts`](./src/index.ts) starts the run; every shell layer writes to
 the Action log. `@config` reading `node:fs` is the detail most easily missed: `@infrastructure` is the only layer
@@ -72,7 +72,7 @@ that reaches the network, not the only one that performs I/O.
 | config | `@config/*` | Action inputs + `star-tracker.yml` -> a fully-populated `Config` | `@domain/types`, `@domain/brands`, `@i18n`, `@shared/errors`, `@actions/core`, `js-yaml`, `zod/mini`, `node:fs/path` | application, infrastructure, presentation |
 | domain | `@domain/*` | Pure business core: the Tracked Set, comparison, snapshots, forecast, velocity, stargazer diffing and sampling, star-history reconstruction, formatting, the `RepositoryFullName` and `DataBranchName` brands | `@i18n` only | everything else, incl. `@actions/*`, octokit, `node:fs` |
 | i18n | `@i18n` | Translation bundles, `getTranslations`, `interpolate` | nothing (true leaf) | everything |
-| infrastructure | `@infrastructure/*` | The Run's outbound side effects: octokit REST, the `git` CLI, the files the Run writes, nodemailer | config, domain (types, constants, brands, and the pure deciders in `tracked-set` / `sampling`), i18n, `@shared/errors`, `node:*`, `@actions/*`, `nodemailer`, `zod/mini` | application, presentation |
+| infrastructure | `@infrastructure/*` | The Run's outbound side effects: octokit REST, the `git` CLI, the files the Run writes, nodemailer | config, domain (types, constants, brands, and the pure deciders in `tracked-set` / `sampling`), i18n, `@shared/errors`, `@shared/schemas`, `node:*`, `@actions/*`, `nodemailer`, `zod/mini` | application, presentation |
 | presentation | `@presentation/*` | Pure rendering: data in, string out (markdown/HTML/SVG/CSV/badge) | `@config/types`, domain, i18n | infrastructure, `@actions/*`, `node:fs`, any network |
 | shared | `@shared/*` | Cross-cutting non-layer code: `errors.ts`, `schemas.ts`, plus the `shared/tests` fixture factories | `@config/defaults` and `@domain/brands` (value imports), `@config/types` and the rest of `@domain/*` (type-only), `zod/mini` | application, infrastructure, presentation |
 

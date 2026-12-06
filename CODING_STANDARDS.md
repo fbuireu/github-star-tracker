@@ -84,6 +84,10 @@ No rule below restates these, and a diff that breaks one fails CI:
     release package, and the release commit let past commitlint by its `ignores`, whatever its notes say;
   - every Mermaid diagram held to `look: handDrawn` and the `layout: dagre` it was drawn with, so a renderer that
     defaults to ELK cannot redraw it, and the README's run diagram held to the one in the wiki's How It Works;
+  - every flowchart and state diagram colouring its nodes through `classDef`, each class a 3px stroke and a class name
+    one colour in every document, with blue reserved for `terminal`, where a flow starts or ends, and dashed red for
+    `fatal`, where it fails, so a colour cannot mean failure in one diagram and a layer in the next; what the other
+    colours group is the diagram's own, stated in the sentence below it. A sequence diagram has no nodes to classify;
   - every workflow, composite action, secret and variable the automation reads named in the CI/CD guide
     (`docs/wiki/CI-CD.md`), which also describes the verify checks as the parallel steps `ci.yml` runs;
   - the README's input table listing every input with the default the code really applies;
