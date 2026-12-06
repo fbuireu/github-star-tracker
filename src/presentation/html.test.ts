@@ -16,6 +16,9 @@ import { buildReportModel } from "./report-model";
 import { perRepoChartFile, perRepoForecastChartFile, type ReportParams } from "./shared";
 
 const QUICKCHART_CONFIG = /https:\/\/quickchart\.io\/chart\?[^"]*&c=([^"]+)/g;
+const IMG_TAG = /<img [^>]*>/g;
+const IMG_SRC = / src="([^"]+)"/;
+const AVATAR_HOST = "avatars.githubusercontent.com";
 
 interface DeltaCellParams {
 	color: string;
@@ -460,9 +463,13 @@ describe("generateHtmlReport", () => {
 			totalNew: 2,
 		};
 
-		const avatars = (renderHtml({ stargazerDiff }).match(/<img [^>]*>/g) ?? []).filter((img) =>
-			img.includes("avatars.githubusercontent.com"),
-		);
+		const avatars = [...renderHtml({ stargazerDiff }).matchAll(IMG_TAG)]
+			.map(([img]) => img)
+			.filter((img) => {
+				const src = img.match(IMG_SRC)?.[1];
+
+				return src !== undefined && new URL(src).hostname === AVATAR_HOST;
+			});
 
 		expect(avatars).toHaveLength(2);
 		expect(avatars.every((avatar) => avatar.includes(' alt="" '))).toBe(true);
