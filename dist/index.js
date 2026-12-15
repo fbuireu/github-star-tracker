@@ -32578,14 +32578,14 @@ async function fetchSampledStargazers({
   };
 }
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/mailer/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/mailer/index.js
 var import_node_events = require("node:events");
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/shared/url.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/shared/url.js
 var import_node_net = __toESM(require("node:net"), 1);
 var import_node_url = __toESM(require("node:url"), 1);
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/punycode/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/punycode/index.js
 var maxInt = 2147483647;
 var base = 36;
 var tMin = 1;
@@ -32797,7 +32797,7 @@ var toASCII = function(input) {
   });
 };
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/shared/url.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/shared/url.js
 var SLASHLESS_AUTHORITY = /^([a-zA-Z][a-zA-Z0-9+.-]*:)(?!\/\/)([\s\S]+)$/;
 function stripSurroundingWhitespace(input) {
   let start = 0;
@@ -32928,19 +32928,67 @@ var resolve2 = (from, to) => {
   }
 };
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/shared/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/shared/index.js
 var import_node_util = __toESM(require("node:util"), 1);
 var import_node_fs = __toESM(require("node:fs"), 1);
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/fetch/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/fetch/index.js
 var import_node_http = __toESM(require("node:http"), 1);
 var import_node_https = __toESM(require("node:https"), 1);
 var import_node_zlib = __toESM(require("node:zlib"), 1);
 var import_node_stream = require("node:stream");
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/fetch/cookies.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/fetch/cookies.js
 var import_node_net2 = __toESM(require("node:net"), 1);
 var SESSION_TIMEOUT = 1800;
+var DATE_DELIMITERS = /[\x09\x20-\x2F\x3B-\x40\x5B-\x60\x7B-\x7E]+/;
+var TIME_TOKEN = /^(\d{1,2}):(\d{1,2}):(\d{1,2})(?:\D|$)/;
+var DAY_OF_MONTH_TOKEN = /^(\d{1,2})(?:\D|$)/;
+var MONTH_TOKEN = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i;
+var YEAR_TOKEN = /^(\d{2,4})(?:\D|$)/;
+var MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+function parseCookieDate(value) {
+  let time2 = null;
+  let dayOfMonth = null;
+  let month = null;
+  let year = null;
+  for (const token of value.split(DATE_DELIMITERS)) {
+    if (!token) {
+      continue;
+    }
+    let match;
+    if (!time2 && (match = TIME_TOKEN.exec(token))) {
+      time2 = [Number(match[1]), Number(match[2]), Number(match[3])];
+    } else if (dayOfMonth === null && (match = DAY_OF_MONTH_TOKEN.exec(token))) {
+      dayOfMonth = Number(match[1]);
+    } else if (month === null && (match = MONTH_TOKEN.exec(token))) {
+      month = MONTHS.indexOf(match[1].toLowerCase());
+    } else if (year === null && (match = YEAR_TOKEN.exec(token))) {
+      year = Number(match[1]);
+    }
+  }
+  if (month === null) {
+    const fallback = new Date(value);
+    return isNaN(fallback.getTime()) ? null : fallback;
+  }
+  if (!time2 || dayOfMonth === null || year === null) {
+    return null;
+  }
+  if (year >= 70 && year <= 99) {
+    year += 1900;
+  } else if (year >= 0 && year <= 69) {
+    year += 2e3;
+  }
+  const [hours, minutes, seconds] = time2;
+  if (dayOfMonth < 1 || dayOfMonth > 31 || year < 1601 || hours > 23 || minutes > 59 || seconds > 59) {
+    return null;
+  }
+  const date2 = new Date(Date.UTC(year, month, dayOfMonth, hours, minutes, seconds));
+  if (date2.getUTCDate() !== dayOfMonth) {
+    return null;
+  }
+  return date2;
+}
 var Cookies = class {
   constructor(options) {
     this.options = options || {};
@@ -33039,14 +33087,18 @@ var Cookies = class {
       }
       switch (name2.toLowerCase()) {
         case "expires": {
-          const expires = new Date(value);
-          if (expires.toString() !== "Invalid Date" && !hasMaxAge) {
+          const expires = parseCookieDate(value);
+          if (expires && !hasMaxAge) {
             cookie.expires = expires;
           }
           break;
         }
         case "path":
-          cookie.path = value;
+          if (value.charAt(0) === "/") {
+            cookie.path = value;
+          } else {
+            delete cookie.path;
+          }
           break;
         case "domain":
           domain = value.toLowerCase();
@@ -33157,15 +33209,15 @@ var Cookies = class {
 };
 var cookies_default = Cookies;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/package-info.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/package-info.js
 var name = "nodemailer";
-var version2 = "10.6.3";
+var version2 = "10.6.6";
 var homepage = "https://nodemailer.com/";
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/fetch/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/fetch/index.js
 var import_node_net3 = __toESM(require("node:net"), 1);
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/errors.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/errors.js
 var ECONNECTION = "ECONNECTION";
 var ETIMEDOUT = "ETIMEDOUT";
 var ESOCKET = "ESOCKET";
@@ -33195,7 +33247,7 @@ var isTransientError = (err) => err.responseCode === 421 || err.code === ECONNEC
 var isPermanentResponseCode = (responseCode) => responseCode >= 500 && responseCode < 600 && responseCode !== 503;
 var ERR_ACCESS_DENIED = "ERR_ACCESS_DENIED";
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/shared/objects.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/shared/objects.js
 var isProtoKey = (key) => key === "__proto__";
 var copyOwnKeys = (target, source, skip) => {
   Object.keys(source || {}).forEach((key) => {
@@ -33207,7 +33259,7 @@ var copyOwnKeys = (target, source, skip) => {
   return target;
 };
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/fetch/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/fetch/index.js
 var MAX_REDIRECTS = 5;
 var DEFAULT_TIMEOUT = 60 * 1e3;
 var DEFAULT_MAX_TIME = 2 * 60 * 1e3;
@@ -33453,13 +33505,8 @@ function nmfetch(url2, options) {
         return fail(new Error("Unsupported protocol for URL " + redirectUrl), redirectUrl);
       }
       const crossOrigin = redirectParsed.protocol !== parsed.protocol || redirectParsed.hostname !== parsed.hostname || fetchPort(redirectParsed) !== fetchPort(parsed);
-      if (options.headers && crossOrigin) {
-        const sensitive = ["authorization", "cookie", "proxy-authorization"];
-        Object.keys(options.headers).forEach((key) => {
-          if (sensitive.includes(key.toLowerCase().trim())) {
-            delete options.headers[key];
-          }
-        });
+      if (crossOrigin) {
+        options.headers = {};
       }
       finished3 = true;
       clearDeadline();
@@ -33512,7 +33559,7 @@ nmfetch.DEFAULT_TIMEOUT = DEFAULT_TIMEOUT;
 nmfetch.DEFAULT_MAX_TIME = DEFAULT_MAX_TIME;
 var fetch_default = nmfetch;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/shared/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/shared/index.js
 var import_node_dns = __toESM(require("node:dns"), 1);
 var import_node_net4 = __toESM(require("node:net"), 1);
 var import_node_os = __toESM(require("node:os"), 1);
@@ -33872,7 +33919,8 @@ var parseDataURI = (uri) => {
   let bufferData;
   try {
     if (encoding === "base64") {
-      bufferData = Buffer.from(data, "base64");
+      const base64Data = data.includes("%") ? data.replace(/%([0-9a-f]{2})/gi, (match, hex) => String.fromCharCode(parseInt(hex, 16))) : data;
+      bufferData = Buffer.from(base64Data, "base64");
     } else {
       try {
         bufferData = Buffer.from(decodeURIComponent(data));
@@ -34117,7 +34165,7 @@ function normalizeDomain(domain, toUnicode2) {
   return toUnicode2 ? toUnicode(domain) : toASCII(domain);
 }
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/mime-funcs/mime-types.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/mime-funcs/mime-types.js
 var import_node_path = __toESM(require("node:path"), 1);
 var defaultMimeType = "application/octet-stream";
 var defaultExtension = "bin";
@@ -36205,12 +36253,12 @@ function detectExtension(mimeType) {
   }
 }
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/mime-node/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/mime-node/index.js
 var import_node_crypto = __toESM(require("node:crypto"), 1);
 var import_node_fs2 = __toESM(require("node:fs"), 1);
 var import_node_stream8 = require("node:stream");
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/base64/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/base64/index.js
 var import_node_stream3 = require("node:stream");
 function encode3(buffer) {
   if (typeof buffer === "string") {
@@ -36306,7 +36354,7 @@ var Encoder = class extends import_node_stream3.Transform {
   }
 };
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/qp/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/qp/index.js
 var import_node_stream4 = require("node:stream");
 var MIN_LINE_LENGTH = 4;
 var QP_RANGES = [
@@ -36510,7 +36558,7 @@ var Encoder2 = class extends import_node_stream4.Transform {
   }
 };
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/mime-funcs/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/mime-funcs/index.js
 function isPlainText(value, isParam) {
   const re = isParam ? /[\x00-\x1f\x7f"\u0080-\uFFFF]/ : /[\x00-\x08\x0b\x0c\x0e-\x1f\u0080-\uFFFF]/;
   return typeof value === "string" && !re.test(value);
@@ -37035,7 +37083,7 @@ function safeEncodeURIComponent(str) {
   return str.replace(/[\x00-\x1F *'()<>@,;:\\"[\]?=\u007F-\uFFFF]/g, (chr) => encodeURICharComponent(chr));
 }
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/addressparser/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/addressparser/index.js
 var TOKEN_OPERATOR = 1;
 var TOKEN_NO_BREAK = 2;
 var TOKEN_DIRTY = 4;
@@ -37926,7 +37974,7 @@ function addressparser(str, options) {
 }
 var addressparser_default = addressparser;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/mime-node/last-newline.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/mime-node/last-newline.js
 var import_node_stream5 = require("node:stream");
 var LastNewline = class extends import_node_stream5.Transform {
   constructor() {
@@ -37955,7 +38003,7 @@ var LastNewline = class extends import_node_stream5.Transform {
   }
 };
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/mime-node/le-windows.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/mime-node/le-windows.js
 var import_node_stream6 = require("node:stream");
 var LeWindows = class extends import_node_stream6.Transform {
   constructor(options) {
@@ -37992,7 +38040,7 @@ var LeWindows = class extends import_node_stream6.Transform {
   }
 };
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/mime-node/le-unix.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/mime-node/le-unix.js
 var import_node_stream7 = require("node:stream");
 var LeUnix = class extends import_node_stream7.Transform {
   constructor(options) {
@@ -38022,7 +38070,7 @@ var LeUnix = class extends import_node_stream7.Transform {
   }
 };
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/mime-node/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/mime-node/index.js
 var FORMATTED_HEADERS = ["From", "Sender", "To", "Cc", "Bcc", "Reply-To", "Date", "References"];
 var ATEXT = "[A-Za-z0-9!#$%&'*+\\-/=?^_`{|}~\\x80-\\uFFFF]";
 var DOT_ATOM = new RegExp("^" + ATEXT + "+(?:\\." + ATEXT + "+)*$");
@@ -39259,7 +39307,7 @@ var MimeNode = class _MimeNode {
 };
 var mime_node_default = MimeNode;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/mail-composer/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/mail-composer/index.js
 function isContentObject(value) {
   const content = value;
   return typeof value === "object" && !!(content.content || content.path || content.href || content.raw);
@@ -39801,7 +39849,7 @@ function otpError(message) {
 }
 var mail_composer_default = MailComposer;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/dkim/message-parser.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/dkim/message-parser.js
 var import_node_stream9 = require("node:stream");
 function _trimFieldName(str) {
   let start = 0;
@@ -39939,7 +39987,7 @@ var MessageParser = class extends import_node_stream9.Transform {
 };
 var message_parser_default = MessageParser;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/dkim/relaxed-body.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/dkim/relaxed-body.js
 var import_node_stream10 = require("node:stream");
 var import_node_crypto2 = __toESM(require("node:crypto"), 1);
 var CHAR_CR = 13;
@@ -40061,7 +40109,7 @@ var RelaxedBody = class extends import_node_stream10.Transform {
 };
 var relaxed_body_default = RelaxedBody;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/dkim/sign.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/dkim/sign.js
 var import_node_crypto3 = __toESM(require("node:crypto"), 1);
 function unsupportedHashAlgoError(hashAlgo) {
   const err = new Error('Unsupported DKIM hash algorithm "' + hashAlgo + '"');
@@ -40140,7 +40188,7 @@ function relaxedHeaderLine(line) {
   return line.substr(line.indexOf(":") + 1).replace(/\r?\n/g, "").replace(/[ \t]+/g, " ").replace(/^ | $/g, "");
 }
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/dkim/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/dkim/index.js
 var import_node_stream11 = require("node:stream");
 var import_node_fs3 = __toESM(require("node:fs"), 1);
 var import_node_path2 = __toESM(require("node:path"), 1);
@@ -40355,7 +40403,7 @@ var DKIM = class {
 };
 var dkim_default = DKIM;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/smtp-connection/http-proxy-client.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/smtp-connection/http-proxy-client.js
 var import_node_net5 = __toESM(require("node:net"), 1);
 var import_node_tls = __toESM(require("node:tls"), 1);
 var MAX_RESPONSE_HEADER_BYTES = 64 * 1024;
@@ -40487,10 +40535,10 @@ function httpProxyClient(proxyUrl, destinationPort, destinationHost, tlsOptions,
 }
 var http_proxy_client_default = httpProxyClient;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/mailer/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/mailer/index.js
 var import_node_util2 = __toESM(require("node:util"), 1);
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/mailer/mail-message.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/mailer/mail-message.js
 var hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 var copyEntry = (entry) => entry && typeof entry === "object" && !Buffer.isBuffer(entry) && typeof entry.pipe !== "function" ? copyOwnKeys({}, entry) : entry;
 var MailMessage = class {
@@ -40799,7 +40847,7 @@ var MailMessage = class {
   }
 };
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/mailer/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/mailer/index.js
 var import_node_net6 = __toESM(require("node:net"), 1);
 var import_node_dns2 = __toESM(require("node:dns"), 1);
 var import_node_crypto5 = __toESM(require("node:crypto"), 1);
@@ -41192,17 +41240,17 @@ var Mail = class extends import_node_events.EventEmitter {
 };
 var mailer_default = Mail;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/smtp-pool/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/smtp-pool/index.js
 var import_node_events4 = require("node:events");
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/smtp-connection/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/smtp-connection/index.js
 var import_node_events2 = require("node:events");
 var import_node_net7 = __toESM(require("node:net"), 1);
 var import_node_tls2 = __toESM(require("node:tls"), 1);
 var import_node_os2 = __toESM(require("node:os"), 1);
 var import_node_crypto6 = __toESM(require("node:crypto"), 1);
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/smtp-connection/data-stream.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/smtp-connection/data-stream.js
 var import_node_stream12 = require("node:stream");
 var INSERT_LF = Buffer.from("\n");
 var INSERT_LF_DOT = Buffer.from("\n.");
@@ -41288,10 +41336,10 @@ var DataStream = class extends import_node_stream12.Transform {
   }
 };
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/smtp-connection/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/smtp-connection/index.js
 var import_node_stream13 = require("node:stream");
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/smtp-connection/server-message-id.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/smtp-connection/server-message-id.js
 var OUTLOOK_REPLY = /^250 2\.0\.0 OK (<[^<>\s]+\.prod\.outlook\.com>)/i;
 var SES_REPLY = /^250 Ok ([0-9a-f]+(?:-[0-9a-f]+)+)$/i;
 var AWS_REGION = /^[a-z]{2}(?:-[a-z]+)+-\d+$/;
@@ -41319,7 +41367,7 @@ function parseServerMessageId(response, host) {
   return void 0;
 }
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/smtp-connection/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/smtp-connection/index.js
 var CONNECTION_TIMEOUT = 2 * 60 * 1e3;
 var SOCKET_TIMEOUT = 10 * 60 * 1e3;
 var GREETING_TIMEOUT = 30 * 1e3;
@@ -41416,7 +41464,10 @@ var SMTPConnection = class extends import_node_events2.EventEmitter {
     this._pendingSend = false;
     this._connectCallback = false;
     this._onSocketData = (chunk) => this._onData(chunk);
-    this._onSocketError = (error3) => this._onError(error3, "ESOCKET", false, "CONN");
+    this._onSocketError = (error3) => {
+      this._drainResponseQueue();
+      this._onError(error3, "ESOCKET", false, "CONN");
+    };
     this._onSocketClose = () => this._onClose();
     this._onSocketEnd = () => this._onEnd();
     this._onSocketTimeout = () => this._onTimeout();
@@ -41976,12 +42027,29 @@ var SMTPConnection = class extends import_node_events2.EventEmitter {
       return;
     }
     const pendingSend = this._pendingSend;
-    const envelope = this._envelope;
     this._responseActions = [];
     this.close();
     if (pendingSend) {
-      pendingSend.callback(envelope && envelope.mailError || this._formatError("Server closed the connection", "ECONNECTION", str, "CONN"));
+      pendingSend.callback(this._pipelinedRefusal() || this._formatError("Server closed the connection", "ECONNECTION", str, "CONN"));
     }
+  }
+  /**
+   * The refusal a pipelined envelope already holds when the session ends before the reply to
+   * DATA decides the message: the refused sender, or every recipient refused once all the
+   * RCPT TO replies are in. It is the reason the message failed, the connection loss is not
+   *
+   * @returns The refusal, or null when the server has not refused the message
+   * @internal
+   */
+  _pipelinedRefusal() {
+    const envelope = this._envelope;
+    if (!envelope || !envelope.pipelined) {
+      return null;
+    }
+    if (!envelope.mailError && (this._recipientQueue.length || !envelope.rejected.length)) {
+      return null;
+    }
+    return this._envelopeError("");
   }
   /**
    * 'data' listener for data coming from the server
@@ -42057,10 +42125,11 @@ var SMTPConnection = class extends import_node_events2.EventEmitter {
       this.logger.error({ tnx: "smtp", err }, "%s", err.message);
     }
     const pendingSend = this._pendingSend;
-    this.emit("error", err);
+    const failure2 = pendingSend && this._pipelinedRefusal() || err;
+    this.emit("error", failure2);
     this.close();
     if (pendingSend) {
-      pendingSend.callback(err);
+      pendingSend.callback(failure2);
     }
   }
   /** @internal */
@@ -42099,6 +42168,7 @@ var SMTPConnection = class extends import_node_events2.EventEmitter {
    */
   _onClose() {
     let serverResponse = false;
+    this._drainResponseQueue();
     if (this._remainder && this._remainder.trim()) {
       this.lastServerResponse = serverResponse = decodeServerResponse(this._remainder.trim());
       if (this.options.debug || this.options.transactionLog) {
@@ -42230,6 +42300,17 @@ var SMTPConnection = class extends import_node_events2.EventEmitter {
     socketPlain.resume();
   }
   /**
+   * Handles the complete replies still queued when the socket closes. _processResponse() takes
+   * one reply per tick, so the 'close' that arrived together with the last replies can run
+   * first, and a pipelined send would lose the refusal those replies carry
+   * @internal
+   */
+  _drainResponseQueue() {
+    while (this._pendingSend && !this._destroyed && this._responseQueue.length && !isPartialResponse(this._responseQueue[0])) {
+      this._processResponse();
+    }
+  }
+  /**
    * Processes queued responses from the server
    * @internal
    */
@@ -42282,6 +42363,9 @@ var SMTPConnection = class extends import_node_events2.EventEmitter {
     }
     const socket = this._socket;
     if (socket.destroyed) {
+      if (this._pendingSend) {
+        return this._onError(new Error("Connection closed unexpectedly"), "ECONNECTION", false, "CONN");
+      }
       return this.close();
     }
     if (this.options.debug || this.options.transactionLog) {
@@ -43053,7 +43137,7 @@ var SMTPConnection = class extends import_node_events2.EventEmitter {
 };
 var smtp_connection_default = SMTPConnection;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/xoauth2/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/xoauth2/index.js
 var import_node_stream14 = require("node:stream");
 var import_node_crypto7 = __toESM(require("node:crypto"), 1);
 var XOAuth2 = class extends import_node_stream14.Stream {
@@ -43384,7 +43468,7 @@ var XOAuth2 = class extends import_node_stream14.Stream {
 };
 var xoauth2_default = XOAuth2;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/smtp-pool/pool-resource.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/smtp-pool/pool-resource.js
 var import_node_events3 = require("node:events");
 var PoolResource = class extends import_node_events3.EventEmitter {
   constructor(pool) {
@@ -43681,7 +43765,7 @@ var PoolResource = class extends import_node_events3.EventEmitter {
   }
 };
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/well-known/services.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/well-known/services.js
 var services = {
   "126": {
     "description": "126 Mail (NetEase)",
@@ -43752,7 +43836,13 @@ var services = {
     "domains": [
       "bol.com.br"
     ],
-    "host": "smtp.bol.com.br",
+    "host": "smtps.bol.com.br",
+    "port": 587,
+    "requireTLS": true
+  },
+  "Bulko": {
+    "description": "Bulko SMTP relay",
+    "host": "smtp.bulko.io",
     "port": 587,
     "requireTLS": true
   },
@@ -44326,6 +44416,12 @@ var services = {
     "port": 587,
     "secure": false
   },
+  "Teneo": {
+    "description": "Teneo (SMTP relay service)",
+    "host": "tlsrelay.teneo.be",
+    "port": 587,
+    "requireTLS": true
+  },
   "Tipimail": {
     "description": "Tipimail (email delivery service)",
     "host": "smtp.tipimail.com",
@@ -44370,7 +44466,7 @@ var services = {
   }
 };
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/well-known/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/well-known/index.js
 var normalized = {};
 Object.keys(services).forEach((key) => {
   const service = services[key];
@@ -44400,7 +44496,7 @@ function wellKnown(key) {
   return normalized[key] || false;
 }
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/smtp-pool/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/smtp-pool/index.js
 var REQUEUE_BASE_DELAY = 50;
 var REQUEUE_MAX_DELAY = 2e3;
 var SMTPPool = class extends import_node_events4.EventEmitter {
@@ -44959,7 +45055,7 @@ var SMTPPool = class extends import_node_events4.EventEmitter {
 };
 var smtp_pool_default = SMTPPool;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/smtp-transport/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/smtp-transport/index.js
 var import_node_events5 = require("node:events");
 var MESSAGE_AUTH_KEYS = ["type", "user", "pass", "accessToken", "refreshToken", "expires"];
 var SMTPTransport = class extends import_node_events5.EventEmitter {
@@ -45292,7 +45388,7 @@ var SMTPTransport = class extends import_node_events5.EventEmitter {
 };
 var smtp_transport_default = SMTPTransport;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/sendmail-transport/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/sendmail-transport/index.js
 var import_node_child_process = require("node:child_process");
 var import_node_stream15 = require("node:stream");
 var STDIN_ERROR_EXIT_WAIT = 1e3;
@@ -45456,7 +45552,7 @@ var SendmailTransport = class {
 };
 var sendmail_transport_default = SendmailTransport;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/stream-transport/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/stream-transport/index.js
 var StreamTransport = class {
   constructor(options) {
     options = options || {};
@@ -45544,7 +45640,7 @@ var StreamTransport = class {
 };
 var stream_transport_default = StreamTransport;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/json-transport/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/json-transport/index.js
 var JSONTransport = class {
   constructor(options) {
     options = options || {};
@@ -45597,7 +45693,7 @@ var JSONTransport = class {
 };
 var json_transport_default = JSONTransport;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/ses-transport/index.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/ses-transport/index.js
 var import_node_events6 = __toESM(require("node:events"), 1);
 function tagSesError(err) {
   if (err && typeof err === "object" && !err.code) {
@@ -45779,7 +45875,7 @@ var SESTransport = class extends import_node_events6.default {
 };
 var ses_transport_default = SESTransport;
 
-// node_modules/.pnpm/nodemailer@10.6.3/node_modules/nodemailer/dist/esm/nodemailer.js
+// node_modules/.pnpm/nodemailer@10.6.6/node_modules/nodemailer/dist/esm/nodemailer.js
 var etherealApi = () => (process.env.ETHEREAL_API || "https://api.nodemailer.com").replace(/\/+$/, "");
 var etherealWeb = () => (process.env.ETHEREAL_WEB || "https://ethereal.email").replace(/\/+$/, "");
 var etherealApiKey = () => (process.env.ETHEREAL_API_KEY || "").replace(/\s*/g, "") || null;

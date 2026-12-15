@@ -1,3 +1,10 @@
+## [1.28.13](https://github.com/fbuireu/github-star-tracker/compare/v1.28.12...v1.28.13) (2026-12-15)
+
+
+### Bug Fixes
+
+* **deps:** update dependency nodemailer to v10.6.6 ([#236](https://github.com/fbuireu/github-star-tracker/issues/236)) ([8f90c82](https://github.com/fbuireu/github-star-tracker/commit/8f90c827c9c789b0bb3af5602d4af955fdde2470))
+
 ## [1.28.12](https://github.com/fbuireu/github-star-tracker/compare/v1.28.11...v1.28.12) (2026-11-15)
 
 
