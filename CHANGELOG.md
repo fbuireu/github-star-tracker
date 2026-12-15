@@ -1,3 +1,10 @@
+## [1.28.14](https://github.com/fbuireu/github-star-tracker/compare/v1.28.13...v1.28.14) (2026-12-15)
+
+
+### Bug Fixes
+
+* **deps:** update dependency js-yaml to v5.6.0 ([#239](https://github.com/fbuireu/github-star-tracker/issues/239)) ([d9ef018](https://github.com/fbuireu/github-star-tracker/commit/d9ef018840f018b8e440ea6b18a1418aeeb9913d))
+
 ## [1.28.13](https://github.com/fbuireu/github-star-tracker/compare/v1.28.12...v1.28.13) (2026-12-15)
 
 
