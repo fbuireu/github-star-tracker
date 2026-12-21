@@ -50,7 +50,8 @@ graph, which no Markdown file is in, so a docs-only change needs `pnpm test:docs
 - Conventional commits (commitlint + husky). semantic-release reads the type as the version bump, per the table in
   [CONTRIBUTING.md](./.github/CONTRIBUTING.md), so the type states what the change does for a user. Commits and pull
   requests carry the author's name alone: no `Co-Authored-By` or `Claude-Session` trailer, and no "Generated with
-  Claude Code" line in a pull request body, which the squash merge copies into `main`.
+  Claude Code" line in a pull request body, which the squash merge copies into `main`. commitlint's
+  `no-ai-attribution` rule refuses such a commit message in `commit-msg`; nothing checks a pull request body.
 
 ## Maintenance contract
 

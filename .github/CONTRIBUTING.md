@@ -157,6 +157,8 @@ release takes a `fix` title, as [Rolling back a release](../docs/wiki/CI-CD.md#r
 
 Leave AI assistants out of the attribution of a commit or a pull request: no `Co-Authored-By` or `Claude-Session`
 trailer, and no "Generated with Claude Code" line in the description, which the squash merge copies into `main`.
+The `commit-msg` hook refuses a commit message that carries one, but nothing checks the description, so that part
+is on you.
 
 ## The docs are part of the change
 
