@@ -96,6 +96,6 @@ nothing is pushed, so the unreadable file is left exactly as it was.
   and failed the Run on `new Set(5)`. Crashing on a file this ADR calls disposable is neither of the two
   behaviours it weighs. A non-object now gives `{}` and an entry that is not an array of strings is dropped
   while its siblings survive.
-- Where this bites is recorded in the persistence section of
-  [`src/infrastructure/AGENTS.md`](../../src/infrastructure/AGENTS.md), and the recovery steps a user needs
+- Where this bites is recorded in rule `E3` of [`CODING_STANDARDS.md`](../../CODING_STANDARDS.md), and the recovery
+  steps a user needs
   are in [`docs/wiki/Data-Management.md`](../wiki/Data-Management.md).

@@ -80,8 +80,8 @@ rather than the enums alone.
   `color-scheme` and palette, rather than in [`tracker.test.ts`](../../src/application/tracker.test.ts) against the shape of a mock call. The tracker
   test that pinned `theme` on a params object it did not read is gone.
 - **`@presentation` now depends on the whole `Config` shape**, not on a hand-picked subset. That is the cost:
-  a renderer's interface no longer states which options it honours, so the layer's `AGENTS.md` has to. In
-  exchange the shell stops restating a list that was wrong the moment anyone added to it.
+  a renderer's interface no longer states which options it honours, so a reader learns it from the renderer's
+  body. In exchange the shell stops restating a list that was wrong the moment anyone added to it.
 - **Test helpers take `config: Partial<Config>`** and build it with `makeConfig` from `@shared/tests`, so a
   test that cares about one option names that option rather than a flattened alias for it.
 - `chartLineWidth` now always reaches `chartImageUrl`, so the email chart always emits `borderWidth`. That

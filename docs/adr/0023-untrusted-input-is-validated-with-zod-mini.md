@@ -92,7 +92,8 @@ de-duplicate rather than validate.
 - A required field added to `Snapshot` or `SnapshotRepo` without its schema key is a type error in
   `readHistory`, whose return type is `History`. The reverse is not caught: a schema key the type lacks passes
   silently. `DATA_FORMAT_VERSION` still has to be bumped by hand.
-- Where this bites is recorded in the persistence, `github/` and `notification/` sections of
+- Where this bites is recorded in the root [`AGENTS.md`](../../AGENTS.md), in
+  [`CODING_STANDARDS.md`](../../CODING_STANDARDS.md), in the `github/` section of
   [`src/infrastructure/AGENTS.md`](../../src/infrastructure/AGENTS.md), in
   [`src/config/AGENTS.md`](../../src/config/AGENTS.md), and for users in
   [`docs/wiki/Troubleshooting.md`](../wiki/Troubleshooting.md).

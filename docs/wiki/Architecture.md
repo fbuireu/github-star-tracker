@@ -1,6 +1,6 @@
 # Architecture
 
-The action follows a **Domain-Driven Design<sub>(ish)</sub>** layering with a **Functional Core, Imperative Shell** pattern: the domain is pure, one ubiquitous language spans the whole tree, how code is written is one [`CODING_STANDARDS.md`](https://github.com/fbuireu/github-star-tracker/blob/main/CODING_STANDARDS.md), and each layer documents what it does in a colocated `AGENTS.md`. The dependency direction is strict and enumerated rather than conventional: the core knows nothing about GitHub, git, the filesystem or SMTP, and everything points inward toward it.
+The action follows a **Domain-Driven Design<sub>(ish)</sub>** layering with a **Functional Core, Imperative Shell** pattern: the domain is pure, one ubiquitous language spans the whole tree, how code is written is one [`CODING_STANDARDS.md`](https://github.com/fbuireu/github-star-tracker/blob/main/CODING_STANDARDS.md), and what bites in a layer that its code does not show is in a colocated `AGENTS.md`. The dependency direction is strict and enumerated rather than conventional: the core knows nothing about GitHub, git, the filesystem or SMTP, and everything points inward toward it.
 
 ```mermaid
 ---
@@ -45,7 +45,7 @@ lives. The two dashed arrows are the fixture factories in `shared/tests`, which 
 types and the brand constructors, and are imported by `*.test.ts` files only. The solid arrow from `shared` to `domain` is the one schema `shared` holds,
 which wraps the guard of a branded string declared in `domain`.
 
-Each layer documents what it does, and what bites while changing it, in a colocated `AGENTS.md`; the rules for how code is written anywhere in the tree are [`CODING_STANDARDS.md`](https://github.com/fbuireu/github-star-tracker/blob/main/CODING_STANDARDS.md).
+What bites while changing a layer, where its code does not show it, is in a colocated `AGENTS.md`; the rules for how code is written anywhere in the tree are [`CODING_STANDARDS.md`](https://github.com/fbuireu/github-star-tracker/blob/main/CODING_STANDARDS.md).
 
 ---
 
@@ -82,7 +82,7 @@ The rest of the tactical catalogue is taken only where it fits. There are no bou
 plain string at run time, so the Stored History, the Reports and the outputs do not change: a repository's full name and
 the Data Branch's name, each made by a schema or a constructor and never by a cast.
 
-Neither half of that is a matter of taste. The boundaries are asserted by a test that reads the layer table as data, and the vocabulary is what the glossary and the per-layer guides are for. [ADR 0004](https://github.com/fbuireu/github-star-tracker/blob/main/docs/adr/0004-layered-source-structure.md) records the reasoning pattern by pattern, and [ADR 0022](https://github.com/fbuireu/github-star-tracker/blob/main/docs/adr/0022-a-concept-earns-a-type-when-it-crosses-a-boundary.md) the one question it cannot answer once for the whole tree, when a bare `string` or `number` earns a type of its own.
+Neither half of that is a matter of taste. The boundaries are asserted by a test that reads the layer table as data, and the vocabulary is what the glossary is for. [ADR 0004](https://github.com/fbuireu/github-star-tracker/blob/main/docs/adr/0004-layered-source-structure.md) records the reasoning pattern by pattern, and [ADR 0022](https://github.com/fbuireu/github-star-tracker/blob/main/docs/adr/0022-a-concept-earns-a-type-when-it-crosses-a-boundary.md) the one question it cannot answer once for the whole tree, when a bare `string` or `number` earns a type of its own.
 
 ---
 
@@ -96,7 +96,7 @@ This page is the shape, not the rules. The normative statement of which layer ma
 | Which layer may import which, and what runs in what order?         | [`ARCHITECTURE.md`](https://github.com/fbuireu/github-star-tracker/blob/main/ARCHITECTURE.md)                                           |
 | Why is the tree layered at all, and what did the `(ish)` drop?     | [ADR 0004](https://github.com/fbuireu/github-star-tracker/blob/main/docs/adr/0004-layered-source-structure.md)                          |
 | When does a bare `string` or `number` earn a type of its own?      | [ADR 0022](https://github.com/fbuireu/github-star-tracker/blob/main/docs/adr/0022-a-concept-earns-a-type-when-it-crosses-a-boundary.md) |
-| What does one layer actually guarantee?                            | The `AGENTS.md` inside that layer's folder                                                                                              |
+| What bites in one layer that its code does not show?               | The `AGENTS.md` inside that layer's folder, where it has one                                                                            |
 | How is code written here, and what does a review hold a change to? | [`CODING_STANDARDS.md`](https://github.com/fbuireu/github-star-tracker/blob/main/CODING_STANDARDS.md)                                   |
 | What happens, step by step, on a run?                              | [How It Works](How-It-Works)                                                                                                            |
 | Why these tools and these dependencies?                            | [Technical Stack](Technical-Stack)                                                                                                      |

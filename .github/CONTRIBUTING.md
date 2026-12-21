@@ -6,8 +6,8 @@ here: the bundle is expected to be rebuilt in the same commit as the source, whi
 documentation set is verified by a test, which does. Read this before your first pull request; it will save
 you a rejected commit.
 
-If you want the shape of the codebase, that is [AGENTS.md](../AGENTS.md) and the nested guides it links, and
-[ARCHITECTURE.md](../ARCHITECTURE.md) for the big picture. If you want how code here is written, and what a review
+If you want the shape of the codebase, that is [ARCHITECTURE.md](../ARCHITECTURE.md); [AGENTS.md](../AGENTS.md) and
+the guides beside the code hold what the code itself does not say. If you want how code here is written, and what a review
 holds a diff to, that is [CODING_STANDARDS.md](../CODING_STANDARDS.md). If you want the vocabulary, that is
 [GLOSSARY.md](../GLOSSARY.md). If you want the _why_, that is [docs/adr/](../docs/adr/).
 
@@ -171,9 +171,8 @@ the root guides, everything under `docs/` and `.github/`, this file included. Wh
 side is wrong, and never delete an assertion to get green. [AGENTS.md](../AGENTS.md) has the full table of
 what to update for a given change, and [ARCHITECTURE.md](../ARCHITECTURE.md) holds the ADR index.
 
-Changed inputs, outputs or defaults are reflected in [`action.yml`](../action.yml), the wiki, the README, the
-_Outputs_ section of [`src/application/AGENTS.md`](../src/application/AGENTS.md) and the outputs line of
-[`ARCHITECTURE.md`](../ARCHITECTURE.md), always alphabetically.
+Changed inputs, outputs or defaults are reflected in [`action.yml`](../action.yml), the wiki, the README and the
+outputs line of [`ARCHITECTURE.md`](../ARCHITECTURE.md), always alphabetically.
 
 ## Pull requests
 

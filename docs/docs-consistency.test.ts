@@ -17,21 +17,14 @@ const SVG_LINK_PATTERN = /\]\(([\w.-]+\.svg)\)/g;
 const OUTPUT_KEY_PATTERN = /^ {2}([a-z][a-z-]*):$/gm;
 const LINE_CITATION_PATTERN = /`[\w/.-]+\.ts:\d+/g;
 const SCRIPT_PATTERN = /^pnpm ([a-z][a-z0-9:._-]*)/gm;
-const LAYER_ROW_PATTERN = /^\| `([\w-]+)\/` +\| `(@[a-z\d]+)(?:\/\*)?` +\|/gm;
+const LAYER_ROW_PATTERN = /^\| ([a-z\d]+) +\| `(@[a-z\d]+)(?:\/\*)?` +\|/gm;
 const GUIDE = "AGENTS.md";
 const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
 const VERSIONS_SECTION = /^## Versions$([\s\S]*?)^## /m;
 const QUOTED_VERSION = /\d+\.\d+/;
 const REPINNED_RUNTIME = /^\s*(?:node-version|version|ruby-version|wranglerVersion):\s*["']?\d/m;
 const CONTRIBUTOR_GUIDE = ".github/CONTRIBUTING.md";
-const UNDOCUMENTED_SCRIPTS = new Set(["prepare"]);
-const OUTPUT_SURFACES = [
-	"README.md",
-	"ARCHITECTURE.md",
-	"docs/wiki/API-Reference.md",
-	"docs/wiki/Viewing-Reports.md",
-	"src/application/AGENTS.md",
-];
+const OUTPUT_SURFACES = ["README.md", "ARCHITECTURE.md", "docs/wiki/API-Reference.md", "docs/wiki/Viewing-Reports.md"];
 const MIN_EXPECTED_DOCS = 20;
 const ADR_DIRECTORY = "docs/adr";
 const ADR_TEMPLATE = "docs/adr/0000-adr-template.md";
@@ -549,12 +542,7 @@ describe("action.yml is documented", () => {
 const PINNED_INPUT = "github-token";
 const NAME_ROW_PATTERN = /^\| `([a-z][a-z\d-]*)`/gm;
 const OPTION_HEADING_PATTERN = /^### `([a-z][a-z\d-]*)`$/gm;
-const ORDERED_SURFACES = [
-	"README.md",
-	"docs/wiki/API-Reference.md",
-	"docs/wiki/Viewing-Reports.md",
-	"src/application/AGENTS.md",
-];
+const ORDERED_SURFACES = ["README.md", "docs/wiki/API-Reference.md", "docs/wiki/Viewing-Reports.md"];
 const OUTPUT_LINE_DOC = "ARCHITECTURE.md";
 const BACKTICKED_NAME_PATTERN = /`([a-z][a-z\d-]*)`/g;
 const OPTION_GUIDE = "docs/wiki/Configuration.md";
@@ -663,36 +651,10 @@ describe("the root guide matches the manifests", () => {
 		expect(documentedScripts.filter((script) => !(script in pkg.scripts))).toEqual([]);
 	});
 
-	it("documents every script that is not deliberately left out", () => {
-		const missing = Object.keys(pkg.scripts).filter(
-			(script) => !UNDOCUMENTED_SCRIPTS.has(script) && !documentedScripts.includes(script),
-		);
-
-		expect(Object.keys(pkg.scripts).length).toBeGreaterThan(0);
-		expect(missing).toEqual([]);
-	});
-
-	const layerRows = [...guide.matchAll(LAYER_ROW_PATTERN)].map(([, layer, alias]) => ({
+	const layerRows = [...read(LAYER_TABLE_DOC).matchAll(LAYER_ROW_PATTERN)].map(([, layer, alias]) => ({
 		layer,
 		alias,
 	}));
-
-	it("gives every layer under src a row in the layer table", () => {
-		const onDisk = fs
-			.readdirSync("src", { withFileTypes: true })
-			.filter((entry) => entry.isDirectory())
-			.map((entry) => entry.name)
-			.sort();
-
-		expect(layerRows.map(({ layer }) => layer).sort()).toEqual(onDisk);
-	});
-
-	it("gives every layer its own nested guide", () => {
-		const missing = layerRows.map(({ layer }) => `src/${layer}/AGENTS.md`).filter((file) => !fs.existsSync(file));
-
-		expect(layerRows.length).toBeGreaterThan(0);
-		expect(missing).toEqual([]);
-	});
 
 	it("runs no package script through a shell substitution, which cmd on Windows passes on as literal text", () => {
 		const substituting = Object.entries(pkg.scripts)
@@ -703,7 +665,7 @@ describe("the root guide matches the manifests", () => {
 		expect(substituting).toEqual([]);
 	});
 
-	it("names the alias tsconfig maps to each layer, and no others", () => {
+	it("names in the ARCHITECTURE.md layer table the alias tsconfig maps to each layer, and no others", () => {
 		const declared = Object.keys(tsconfig.compilerOptions.paths)
 			.map((alias) => alias.replace("/*", ""))
 			.sort();
@@ -721,20 +683,13 @@ describe("the root guide matches the manifests", () => {
 });
 
 const DOMAIN_CONSTANTS = "src/domain/constants.ts";
-const CHART_CONSTANTS = "src/presentation/constants.ts";
 const DOMAIN_GUIDE = "src/domain/AGENTS.md";
-const CHART_GUIDE = "src/presentation/AGENTS.md";
 const IO_GUIDE = "src/infrastructure/AGENTS.md";
 
 const declarationPattern = (name: string): RegExp => new RegExp(`\\b${name}\\b[^=:\\n]*[=:]\\s*([^;,\\n]+)`);
-const arrayLiteralPattern = (name: string): RegExp => new RegExp(`\\b${name}\\b[^=:]*[=:]\\s*\\[([\\s\\S]*?)\\]`);
-const objectLiteralPattern = (name: string): RegExp => new RegExp(`\\b${name}\\b[^=:]*[=:]\\s*\\{([^{}]*)\\}`);
 
 const NUMERIC_SEPARATOR_PATTERN = /_/g;
 const WHITESPACE_RUN_PATTERN = /\s+/g;
-const QUOTE_PATTERN = /["']/g;
-const THRESHOLD_RUNG_PATTERN = /limit:\s*(\d+),\s*value:\s*(\d+)/g;
-const QUOTED_RUNG_PATTERN = /`<=\d+ → \d+`/g;
 const MULTIPLICATION_OPERATOR = "*";
 const GROUPING_LOCALE = "en-US";
 const MS_PER_HOUR = 3_600_000;
@@ -752,22 +707,6 @@ function declaration({ file, name }: DeclarationParams): string {
 	return match[1].trim();
 }
 
-function arrayLiteral({ file, name }: DeclarationParams): string {
-	const match = arrayLiteralPattern(name).exec(read(file));
-
-	if (!match) throw new Error(`${name} is not declared as an array in ${file}`);
-
-	return match[1];
-}
-
-function objectLiteral({ file, name }: DeclarationParams): string {
-	const match = objectLiteralPattern(name).exec(read(file));
-
-	if (!match) throw new Error(`${name} is not declared as an object in ${file}`);
-
-	return match[1];
-}
-
 function product(expression: string): number {
 	return expression
 		.split(MULTIPLICATION_OPERATOR)
@@ -782,64 +721,10 @@ const prose = (file: string): string => read(file).replace(WHITESPACE_RUN_PATTER
 
 const QUOTED_CONSTANTS = [
 	{
-		name: "MIN_SNAPSHOTS_FOR_FORECAST",
-		file: DOMAIN_CONSTANTS,
-		doc: DOMAIN_GUIDE,
-		mention: (count: number) => `below ${count} snapshots`,
-	},
-	{
-		name: "FORECAST_WEEKS",
-		file: DOMAIN_CONSTANTS,
-		doc: DOMAIN_GUIDE,
-		mention: (count: number) => `${count} weekly points`,
-	},
-	{
-		name: "MIN_RATE_INTERVAL_DAYS",
-		file: DOMAIN_CONSTANTS,
-		doc: DOMAIN_GUIDE,
-		mention: (days: number) => `at least ${days} days back`,
-	},
-	{
-		name: "NOTIFICATION_THRESHOLD_MAX_PACE",
-		file: DOMAIN_CONSTANTS,
-		doc: DOMAIN_GUIDE,
-		mention: (pace: number) => `else \`${pace}\``,
-	},
-	{
 		name: "MAX_REACHABLE_STARGAZERS",
 		file: DOMAIN_CONSTANTS,
 		doc: IO_GUIDE,
 		mention: (cap: number) => `oldest ${grouped(cap)} stargazers`,
-	},
-	{
-		name: "MIN_SNAPSHOTS_FOR_CHART",
-		file: CHART_CONSTANTS,
-		doc: CHART_GUIDE,
-		mention: (count: number) => `\`< ${count}\` snapshots`,
-	},
-	{
-		name: "maxDataPoints",
-		file: CHART_CONSTANTS,
-		doc: CHART_GUIDE,
-		mention: (count: number) => `fixed at ${count} points`,
-	},
-	{
-		name: "STARGAZER_PAGE_SIZE",
-		file: "src/domain/sampling.ts",
-		doc: IO_GUIDE,
-		mention: (size: number) => `shorter than ${size}`,
-	},
-	{
-		name: "SECURE_SMTP_PORT",
-		file: "src/infrastructure/notification/email.ts",
-		doc: IO_GUIDE,
-		mention: (port: number) => `port === ${port}`,
-	},
-	{
-		name: "MIN_THRESHOLD",
-		file: "vitest.config.mts",
-		doc: GUIDE,
-		mention: (percent: number) => `${percent}%`,
 	},
 ];
 
@@ -899,11 +784,9 @@ describe("the guides quote the constants the code declares", () => {
 		expect(guide).toContain(`${hours}-hour`);
 	});
 
-	it("states the bucket clamp both layers rely on", () => {
-		const min = value({ file: "src/domain/star-history.ts", name: "MIN_HISTORY_BUCKETS" });
+	it("states the bucket cap the config guide says the domain applies", () => {
 		const max = value({ file: "src/domain/star-history.ts", name: "MAX_HISTORY_BUCKETS" });
 
-		expect(prose(DOMAIN_GUIDE)).toContain(`clamp(maxPoints, ${min}, ${max})`);
 		expect(prose("src/config/AGENTS.md")).toContain(`capped at ${max}`);
 	});
 
@@ -914,54 +797,6 @@ describe("the guides quote the constants the code declares", () => {
 		);
 
 		expect(prose(IO_GUIDE)).toContain(`is ${pages} because`);
-	});
-
-	it("states the SVG canvas, its margins and what they imply", () => {
-		const width = value({ file: CHART_CONSTANTS, name: "width" });
-		const height = value({ file: CHART_CONSTANTS, name: "height" });
-		const margin = Object.fromEntries(
-			objectLiteral({ file: CHART_CONSTANTS, name: "margin" })
-				.split(",")
-				.map((entry) => entry.split(":").map((part) => part.trim()))
-				.filter(([side]) => side)
-				.map(([side, size]) => [side, Number(size)]),
-		) as Record<"top" | "right" | "bottom" | "left", number>;
-		const guide = prose(CHART_GUIDE);
-
-		expect(guide).toContain(`viewBox="0 0 ${width} ${height}"`);
-		expect(guide).toContain(`{top:${margin.top},right:${margin.right},bottom:${margin.bottom},left:${margin.left}}`);
-		expect(guide).toContain(`plot area ${width - margin.left - margin.right}x${height - margin.top - margin.bottom}`);
-		expect(guide).toContain(`baseline y=${height - margin.bottom}`);
-	});
-
-	it("states the adaptive threshold ladder and its top milestone", () => {
-		const ladder = [
-			...arrayLiteral({ file: DOMAIN_CONSTANTS, name: "NOTIFICATION_THRESHOLDS" }).matchAll(THRESHOLD_RUNG_PATTERN),
-		].map(([, limit, threshold]) => `\`<=${limit} → ${threshold}\``);
-		const milestones = arrayLiteral({ file: DOMAIN_CONSTANTS, name: "STAR_MILESTONES" })
-			.split(",")
-			.map((entry) => Number(entry.trim().replace(NUMERIC_SEPARATOR_PATTERN, "")))
-			.filter(Number.isFinite);
-		const guide = prose(DOMAIN_GUIDE);
-
-		expect(ladder.length).toBeGreaterThan(0);
-		expect(ladder.filter((rung) => !guide.includes(rung))).toEqual([]);
-		expect([...guide.matchAll(QUOTED_RUNG_PATTERN)]).toHaveLength(ladder.length);
-		expect(guide).toContain(`exactly ${grouped(Math.max(...milestones))}`);
-	});
-
-	it("states the default SMTP port on both surfaces that name it", () => {
-		const port = declaration({
-			file: "src/infrastructure/notification/email.ts",
-			name: "DEFAULT_SMTP_PORT",
-		}).replace(QUOTE_PATTERN, "");
-
-		expect(prose(IO_GUIDE)).toContain(`falls back to \`${port}\``);
-		expect(prose("src/config/AGENTS.md")).toContain(`\`"${port}"\``);
-	});
-
-	it("keeps MS_PER_YEAR uncorrected for leap years", () => {
-		expect(prose(DOMAIN_GUIDE)).toContain(`\`${declaration({ file: DOMAIN_CONSTANTS, name: "MS_PER_YEAR" })}\``);
 	});
 });
 

@@ -3,8 +3,8 @@ How this repository checks, releases and publishes itself: every workflow under
 it needs and what you see when it fails. Nothing on this page runs in the repository where you _use_ the action; for
 that, start at [Getting Started](Getting-Started).
 
-The scripts and git hooks are listed once in
-[`AGENTS.md`](https://github.com/fbuireu/github-star-tracker/blob/main/AGENTS.md#commands), why the hooks stop where they
+The scripts are `package.json`'s and the git hooks `.husky/`'s,
+[`AGENTS.md`](https://github.com/fbuireu/github-star-tracker/blob/main/AGENTS.md#commands) names the ones to run, why the hooks stop where they
 do is [`ARCHITECTURE.md`](https://github.com/fbuireu/github-star-tracker/blob/main/ARCHITECTURE.md#5-build--release),
 and why the bundle is committed at all is
 [ADR 0003](https://github.com/fbuireu/github-star-tracker/blob/main/docs/adr/0003-commit-the-bundled-dist-directory.md).

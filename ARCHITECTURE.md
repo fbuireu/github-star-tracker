@@ -104,8 +104,8 @@ arrow would put the same number in two places, which is what the assertion exist
 like it needs a line in `TEST_LAYER_CROSSINGS` and a paragraph here saying why.
 
 How code is written inside those boundaries is [CODING_STANDARDS.md](./CODING_STANDARDS.md), which opens with what
-`pnpm test:docs` and the other tools enforce of it; what each layer does is in that layer's own `AGENTS.md`,
-linked in [§6](#6-where-things-live), and the decision to layer the tree this way is
+`pnpm test:docs` and the other tools enforce of it; what bites in a layer that its code does not show is in that
+layer's own `AGENTS.md`, where it has one, and the decision to layer the tree this way is
 [ADR 0004](./docs/adr/0004-layered-source-structure.md).
 
 ## 2. A run, end to end
@@ -177,11 +177,11 @@ State has to survive between runs of a stateless Action. Artifacts expire and ar
 | Email | `@presentation/html` body | `@infrastructure/notification/email` `sendEmail` |
 | Action outputs | - | `setOutputs` in `tracker.ts` |
 
-The action outputs, alphabetically as `action.yml` declares them: `lost-stars`, `new-stargazers`, `new-stars`, `notification-sent`, `report`, `report-csv`, `report-html`, `report-html-path`, `should-notify`, `stars-changed`, `total-stars`. Their values, and the difference between `should-notify` (the decision) and `notification-sent` (delivery), are in [src/application/AGENTS.md](./src/application/AGENTS.md).
+The action outputs, alphabetically as `action.yml` declares them: `lost-stars`, `new-stargazers`, `new-stars`, `notification-sent`, `report`, `report-csv`, `report-html`, `report-html-path`, `should-notify`, `stars-changed`, `total-stars`. Their values, and the difference between `should-notify` (the decision) and `notification-sent` (delivery), are in the wiki's [API Reference](../../wiki/API-Reference).
 
 ## 5. Build & release
 
-The scripts and git hooks are listed once in [AGENTS.md](./AGENTS.md#commands) and Biome's settings are [`biome.json`](./biome.json). The workflows, the release job step by step, the secrets, the rulesets and the bots are the wiki's [CI/CD](../../wiki/CI-CD) guide, [`docs/wiki/CI-CD.md`](./docs/wiki/CI-CD.md) in this tree. This section covers why the hooks stop where they do, the bundle and the release configuration, which live nowhere else.
+The scripts are `package.json`'s and the git hooks `.husky/`'s, [AGENTS.md](./AGENTS.md#commands) names the ones to run, and Biome's settings are [`biome.json`](./biome.json). The workflows, the release job step by step, the secrets, the rulesets and the bots are the wiki's [CI/CD](../../wiki/CI-CD) guide, [`docs/wiki/CI-CD.md`](./docs/wiki/CI-CD.md) in this tree. This section covers why the hooks stop where they do, the bundle and the release configuration, which live nowhere else.
 
 - **Bundling.** [`esbuild.config.mts`](./esbuild.config.mts), run by Node itself, which strips its types, bundles `src/index.ts` into [`dist/index.js`](./dist/index.js), `platform: node`, `target: node24`, `format: cjs`, `sourcemap: true`, with the alias map derived from [`tsconfig.json`](./tsconfig.json). It reads and parses that file rather than importing it: Node imports JSON only with an import attribute, and tsc rejects one under the `module` that `tsconfig.json` sets. The `.mts` extension is what makes it an ES module: `package.json` declares no `"type"`, and `"type": "module"` would make a runner load the CommonJS `dist/index.js` as an ES module, since `dist/` has no `package.json` of its own. As a `.ts` file under that `package.json`, the config was reparsed as an ES module on every build, with a `MODULE_TYPELESS_PACKAGE_JSON` warning. `dist/` is **committed** because GitHub runs a JS action straight from the repository at the referenced ref: there is no install step, so the bundle must be in the tree ([ADR 0003](./docs/adr/0003-commit-the-bundled-dist-directory.md)).
 - **Hooks.** `pre-push` runs `verify:changed` rather than `verify`, because the coverage floor and a changed-only run cannot both hold: `vitest.config.mts` sets `coverage.include` over all of `src`, which makes v8 report a file no test loaded as zero, so any subset run drags the global average under the threshold and fails on a clean tree. Coverage is a CI concern: the `Verify` job in `ci.yml` runs every check of `pnpm verify` on the pushed sha, as parallel steps, and the `release` job needs it, so a push whose coverage dropped cuts no release, and the slow whole-repository run stays out of the way of a push.
@@ -193,8 +193,8 @@ The scripts and git hooks are listed once in [AGENTS.md](./AGENTS.md#commands) a
 ## 6. Where things live
 
 One kind of document per question. [GLOSSARY.md](./GLOSSARY.md) is the domain glossary: what the words
-**mean**. The `AGENTS.md` files, one at the root and one per layer, are **structure**: what an implementation
-needs while working. [CODING_STANDARDS.md](./CODING_STANDARDS.md) is **how code is written**, the file a review
+**mean**. The `AGENTS.md` files, one at the root and one in each folder that has something to add, are **what the
+code does not say**: the gotchas, couplings and outside facts an implementation needs while working. [CODING_STANDARDS.md](./CODING_STANDARDS.md) is **how code is written**, the file a review
 holds a diff to. [docs/adr/](./docs/adr/) is **why**:
 
 | ADR | Decision |
@@ -228,12 +228,11 @@ copying that file. `pnpm test:docs` holds every ADR to the template's shape and 
 but this index links to; what to update for a change is
 [AGENTS.md's maintenance contract](./AGENTS.md#maintenance-contract).
 
-The per-layer guides and what each covers are the table in [AGENTS.md](./AGENTS.md#structure--aliases).
-That file is loaded into every agent session, so the list lives there and is not repeated here. Root
-[`AGENTS.md`](./AGENTS.md) itself is a document of its own: commands, alias wiring, the conventions an
+No document lists the folder guides: a folder's `AGENTS.md` is loaded when an agent works in that folder, and a
+folder whose code says everything has none. Root [`AGENTS.md`](./AGENTS.md) itself is a document of its own: commands, alias wiring, the conventions an
 implementation trips on, the maintenance contract and the gotchas that span layers.
 
-One guide per layer, no deeper: the `infrastructure/` adapters and `shared/tests` are sections inside their parent's guide rather than files of their own, because a guide in a subdirectory only reaches the agent once it reads a file in that exact folder.
+No guide sits below a layer: the `infrastructure/` adapters are sections inside their layer's guide rather than files of their own, because a guide in a subdirectory only reaches the agent once it reads a file in that exact folder.
 
 ## 7. Extending it
 
