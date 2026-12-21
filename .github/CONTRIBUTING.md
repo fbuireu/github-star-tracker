@@ -155,7 +155,8 @@ request title on every open and edit, because that title is what semantic-releas
 request the way you would title a commit; its description becomes the commit's body. Undoing a broken
 release takes a `fix` title, as [Rolling back a release](../docs/wiki/CI-CD.md#rolling-back-a-release) says.
 
-Do **not** add a `Co-Authored-By` trailer for an AI assistant to a commit or a pull request.
+Leave AI assistants out of the attribution of a commit or a pull request: no `Co-Authored-By` or `Claude-Session`
+trailer, and no "Generated with Claude Code" line in the description, which the squash merge copies into `main`.
 
 ## The docs are part of the change
 

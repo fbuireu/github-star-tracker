@@ -123,7 +123,8 @@ Nested guides: read the one for the layer you are touching; they carry the detai
   ([ADR 0023](./docs/adr/0023-untrusted-input-is-validated-with-zod-mini.md)).
 - **Conventional commits** (commitlint + husky). semantic-release owns versioning and reads the type as the version
   bump, per the table in [CONTRIBUTING.md](./.github/CONTRIBUTING.md), so the type states what the change does for a
-  user. Do NOT add a Co-Authored-By / Claude trailer to commits or PRs.
+  user. Commits and pull requests carry the author's name alone: no `Co-Authored-By` or `Claude-Session` trailer,
+  and no "Generated with Claude Code" line in a pull request body, which the squash merge copies into `main`.
 
 ## Maintenance contract
 
