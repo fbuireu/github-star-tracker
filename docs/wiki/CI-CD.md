@@ -497,7 +497,7 @@ owns every update, the security ones included:
 - npm dependencies, pinned to exact versions (`rangeStrategy: pin`); every `uses:` pinned to a commit SHA with its
   version in a trailing comment (`pinDigests`); `node` grouped and held to even majors; `pnpm` grouped.
 - Lock file maintenance, on the same schedule.
-- It opens pull requests on Mondays, before 6am UTC, only for releases at least 4 days old, and a vulnerability
+- It opens pull requests on Mondays, before 4am UTC, only for releases at least 4 days old, and a vulnerability
   fix at any time, OSV advisories included. pnpm adds its own floor on install, `minimumReleaseAge` in
   [`pnpm-workspace.yaml`](https://github.com/fbuireu/github-star-tracker/blob/main/pnpm-workspace.yaml), which counts
   minutes.

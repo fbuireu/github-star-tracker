@@ -1,8 +1,7 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"extends": ["config:recommended", ":dependencyDashboard", ":enableVulnerabilityAlerts"],
+	"extends": ["config:recommended", ":dependencyDashboard", ":enableVulnerabilityAlerts", "schedule:weekly"],
 	"labels": ["dependencies", "renovate", "bot"],
-	"schedule": ["before 6am on monday"],
 	"minimumReleaseAge": "4 days",
 	"rangeStrategy": "pin",
 	"pinDigests": true,
@@ -11,7 +10,7 @@
 		"enabled": true,
 		"automerge": true,
 		"addLabels": ["lock-maintenance"],
-		"schedule": ["before 6am on monday"]
+		"extends": ["schedule:weekly"]
 	},
 	"assigneesFromCodeOwners": true,
 	"reviewersFromCodeOwners": true,
